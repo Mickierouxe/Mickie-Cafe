@@ -1,5 +1,6 @@
 
 import { NavLink, Outlet } from "react-router-dom";
+
 import {
   Coffee,
   House,
@@ -9,16 +10,50 @@ import {
   CalendarDays,
   Zap,
   CookingPot,
+  Sparkles,
 } from "lucide-react";
 
 const navigation = [
-  { name: "Home", path: "/", icon: House },
-  { name: "My Kitchen", path: "/inventory", icon: Refrigerator },
-  { name: "Grocery List", path: "/groceries", icon: ShoppingBasket },
-  { name: "Café Menu", path: "/menu", icon: BookOpen },
-  { name: "Weekly Rotation", path: "/rotation", icon: CalendarDays },
-  { name: "Quick Foods", path: "/quick-foods", icon: Zap },
-  { name: "Cooking Guide", path: "/cooking-guide", icon: CookingPot },
+  {
+    name: "Home",
+    path: "/",
+    icon: House,
+  },
+  {
+    name: "The Food Stash",
+    path: "/inventory",
+    icon: Refrigerator,
+  },
+  {
+    name: "Shit We Need",
+    path: "/groceries",
+    icon: ShoppingBasket,
+  },
+  {
+    name: "What's Cookin'?",
+    path: "/menu",
+    icon: BookOpen,
+  },
+  {
+    name: "This Week's Obsessions",
+    path: "/rotation",
+    icon: CalendarDays,
+  },
+  {
+    name: "Bare Minimum Meals",
+    path: "/quick-foods",
+    icon: Zap,
+  },
+  {
+    name: "How Not to Burn Shit",
+    path: "/cooking-guide",
+    icon: CookingPot,
+  },
+  {
+    name: "Pinterest Made Me Do It",
+    path: "/inspiration",
+    icon: Sparkles,
+  },
 ];
 
 export default function Layout() {
@@ -27,10 +62,13 @@ export default function Layout() {
       <aside className="sidebar">
         <div className="brand">
           <Coffee size={32} strokeWidth={1.5} />
+
           <h1>The Mickie Café</h1>
         </div>
 
-        <div className="nav-label">YOUR KITCHEN</div>
+        <div className="nav-label">
+          QUESTIONABLY DOMESTIC
+        </div>
 
         <nav className="navigation">
           {navigation.map(({ name, path, icon: Icon }) => (
@@ -47,6 +85,16 @@ export default function Layout() {
             </NavLink>
           ))}
         </nav>
+
+        <div className="sidebar-note">
+          <Coffee size={17} strokeWidth={1.5} />
+
+          <p>
+            Good food.
+            <br />
+            Questionable life choices.
+          </p>
+        </div>
       </aside>
 
       <main className="main-content">

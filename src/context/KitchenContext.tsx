@@ -117,13 +117,7 @@ export function KitchenProvider({
         name,
         checked: false,
         ingredientId,
-      } groceryItems,
-        addGroceryItem,
-        addMissingStaples,
-        toggleGroceryItem,
-        removeGroceryItem,
-        finishShopping,
-        clearGroceryList, GroceryItem,
+      },
     ]);
   }
 
@@ -135,8 +129,8 @@ export function KitchenProvider({
 
       const existingIds = new Set(
         previous
-          .map((item) => (item as GroceryItem & { ingredientId?: string }).ingredientId)
-          .filter(Boolean)
+          .map((item) => item.ingredientId)
+          .filter((id): id is string => id !== undefined)
       );
 
       const additions = missingStaples
@@ -146,7 +140,7 @@ export function KitchenProvider({
           name: ingredient.name,
           checked: false,
           ingredientId: ingredient.id,
-        } as GroceryItem));
+        }));
 
       return [...previous, ...additions];
     });
@@ -154,12 +148,9 @@ export function KitchenProvider({
 
   function toggleGroceryItem(id: string) {
     setGroceryItems((previous) =>
-      previous.map((item) => {
-        if (item.id !== id) return item;
-
-        const checked = (item as GroceryItem & { checked?: boolean }).checked;
-        return { ...item, checked: !checked } as GroceryItem;
-      })
+      previous.map((item) =>
+        item.id === id ? { ...item, checked: !item.checked } : item
+      )
     );
   }
 
@@ -170,24 +161,23 @@ export function KitchenProvider({
   }
 
   function finishShopping() {
+    const purchasedIngredientIds = new Set(
+      groceryItems
+        .filter((item) => item.checked)
+        .map((item) => item.ingredientId)
+        .filter((id): id is string => id !== undefined)
+    );
+
     setIngredients((previous) =>
       previous.map((ingredient) => {
-        const purchased = groceryItems.some((item) => {
-          const groceryItem = item as GroceryItem & {
-            checked?: boolean;
-            ingredientId?: string;
-          };
-          return groceryItem.checked && groceryItem.ingredientId === ingredient.id;
-        });
-
-        return purchased ? { ...ingredient, inStock: true } : ingredient;
+        return purchasedIngredientIds.has(ingredient.id)
+          ? { ...ingredient, inStock: true }
+          : ingredient;
       })
     );
 
     setGroceryItems((previous) =>
-      previous.filter(
-        (item) => !(item as GroceryItem & { checked?: boolean }).checked
-      )
+      previous.filter((item) => !item.checked)
     );
   }
 
@@ -203,10 +193,14 @@ export function KitchenProvider({
         addIngredient,
         updateIngredient,
         deleteIngredient,
-          
+        groceryItems,
+        addGroceryItem,
+        addMissingStaples,
+        toggleGroceryItem,
+        removeGroceryItem,
+        finishShopping,
+        clearGroceryList,
       }}
-      
-
     >
       {children}
     </KitchenContext.Provider>

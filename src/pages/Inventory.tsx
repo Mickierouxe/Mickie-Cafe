@@ -6,42 +6,29 @@ import {
   Pencil,
   Trash2,
   X,
+  ShoppingBasket,
+  Check,
 } from "lucide-react";
 
 import { useKitchen } from "../context/KitchenContext";
 import type { Ingredient, IngredientGroup } from "../types";
+import { cafeCopy } from "../data/cafeCopy";
 import "../styles/inventory.css";
+import "../styles/cafe.css";
+import "../styles/kitchen-upgrades.css";
 
-const groups: {
-  value: IngredientGroup;
-  label: string;
-}[] = [
-  { value: "staples", label: "Permanent Staples" },
-  { value: "rotation", label: "Weekly Rotation" },
-  { value: "quick-foods", label: "No-Thinking Food" },
+
+const groups: { id: IngredientGroup | "all"; label: string }[] = [
+  { id: "all", label: "All Ingredients" },
+  { id: "staples", label: "Staples" },
+  { id: "rotation", label: "Weekly Rotation" },
+  { id: "quick-foods", label: "Quick Foods" },
 ];
 
-const defaultCategories: Record<IngredientGroup, string[]> = {
-  staples: [
-    "Freezer",
-    "Pantry",
-    "Flavor Makers",
-    "Fridge Essentials",
-  ],
-  rotation: [
-    "Proteins",
-    "Vegetables",
-    "Fruit",
-    "Specialty Dairy",
-    "Bread and Bases",
-    "Dips and Extras",
-  ],
-  "quick-foods": [
-    "Workday Breakfasts",
-    "Emergency Lunches",
-    "Pantry Snacks",
-    "Fridge Snacks",
-  ],
+const groupLabels: Record<IngredientGroup, string> = {
+  staples: "Staples",
+  rotation: "Weekly Rotation",
+  "quick-foods": "Quick Foods",
 };
 
 export default function Inventory() {
@@ -51,349 +38,381 @@ export default function Inventory() {
     addIngredient,
     updateIngredient,
     deleteIngredient,
+    groceryItems,
+    addGroceryItem,
   } = useKitchen();
 
   const [activeGroup, setActiveGroup] =
-    useState<IngredientGroup>("staples");
+    useState<IngredientGroup | "all">("all");
 
   const [search, setSearch] = useState("");
-  const [filter, setFilter] = useState("all");
-
-  const [showForm, setShowForm] = useState(false);
-  const [editingId, setEditingId] = useState<string | null>(null);
+  const [stockFilter, setStockFilter] = useState("all");
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editing, setEditing] = useState<Ingredient | null>(null);
 
   const [name, setName] = useState("");
   const [category, setCategory] = useState("");
-  const [formGroup, setFormGroup] =
-    useState<IngredientGroup>("staples");
+  const [group, setGroup] = useState<IngredientGroup>("staples");
+  const [inStock, setInStock] = useState(true);
+  const [error, setError] = useState("");
 
-  const stockedCount = ingredients.filter(
-    (item) => item.inStock
-  ).length;
+  const query = search.trim().toLowerCase();
+  const isSearching = query.length > 0;
 
-  const filteredIngredients = ingredients.filter((item) => {
-    const matchesGroup = item.group === activeGroup;
+  const filtered = ingredients
+    .filter((item) => {
+      const matchesGroup =
+        isSearching ||
+        activeGroup === "all" ||
+        item.group === activeGroup;
 
-    const matchesSearch = item.name
-      .toLowerCase()
-      .includes(search.toLowerCase());
+      const matchesSearch =
+        item.name.toLowerCase().includes(query) ||
+        item.category.toLowerCase().includes(query);
 
-    const matchesFilter =
-      filter === "all" ||
-      (filter === "stocked" && item.inStock) ||
-      (filter === "missing" && !item.inStock);
+      const matchesStock =
+        isSearching ||
+        stockFilter === "all" ||
+        (stockFilter === "in" && item.inStock) ||
+        (stockFilter === "out" && !item.inStock);
 
-    return matchesGroup && matchesSearch && matchesFilter;
-  });
+      return matchesGroup && matchesSearch && matchesStock;
+    })
+    .sort((a, b) => a.name.localeCompare(b.name));
 
   const categories = [
+    ...new Set(filtered.map((item) => item.category)),
+  ].sort();
+
+  const categorySuggestions = [
     ...new Set(
-      filteredIngredients.map((item) => item.category)
+      ingredients
+        .filter((item) => item.group === group)
+        .map((item) => item.category)
     ),
-  ];
+  ].sort();
 
-  const formCategories = [
-    ...new Set([
-      ...defaultCategories[formGroup],
-      ...ingredients
-        .filter((item) => item.group === formGroup)
-        .map((item) => item.category),
-    ]),
-  ];
-
-  function openAddForm() {
-    setEditingId(null);
-    setName("");
-    setCategory(defaultCategories[activeGroup][0]);
-    setFormGroup(activeGroup);
-    setShowForm(true);
+  function openAdd(prefill = "") {
+    setEditing(null);
+    setName(prefill);
+    setCategory("");
+    setGroup(activeGroup === "all" ? "staples" : activeGroup);
+    setInStock(true);
+    setError("");
+    setModalOpen(true);
   }
 
-  function openEditForm(item: Ingredient) {
-    setEditingId(item.id);
+  function openEdit(item: Ingredient) {
+    setEditing(item);
     setName(item.name);
     setCategory(item.category);
-    setFormGroup(item.group);
-    setShowForm(true);
+    setGroup(item.group);
+    setInStock(item.inStock);
+    setError("");
+    setModalOpen(true);
   }
 
   function saveIngredient() {
-    if (!name.trim() || !category.trim()) return;
+    const cleanName = name.trim();
+    const cleanCategory = category.trim();
 
-    const values = {
-      name: name.trim(),
-      category: category.trim(),
-      group: formGroup,
-    };
-
-    if (editingId) {
-      updateIngredient(editingId, values);
-    } else {
-      addIngredient({
-        ...values,
-        inStock: false,
-      });
+    if (!cleanName || !cleanCategory) {
+      setError("Please enter a name and category.");
+      return;
     }
 
-    setActiveGroup(formGroup);
-    setSearch("");
-    setFilter("all");
-    setShowForm(false);
+    const duplicate = ingredients.some(
+      (item) =>
+        item.id !== editing?.id &&
+        item.name.toLowerCase() === cleanName.toLowerCase()
+    );
+
+    if (duplicate) {
+      setError("This ingredient already exists in your kitchen.");
+      return;
+    }
+
+    const values = {
+      name: cleanName,
+      category: cleanCategory,
+      group,
+      inStock,
+    };
+
+    if (editing) {
+      updateIngredient(editing.id, values);
+    } else {
+      addIngredient(values);
+    }
+
+    setModalOpen(false);
   }
 
   return (
-    <div className="inventory-page">
-      <header className="inventory-header">
+    <div className="cafe-page">
+      <header className="cafe-header kitchen-heading">
         <div>
-          <span className="eyebrow">YOUR LITTLE CAFÉ</span>
-          <h2>My Kitchen</h2>
-          <p>A little of everything you love.</p>
+          <span className="eyebrow">YOUR LITTLE KITCHEN</span>
+          <h2>{cafeCopy.inventory.title}</h2>
+          <p>{cafeCopy.inventory.subtitle}</p>
         </div>
 
         <button
           className="primary-button"
-          onClick={openAddForm}
+          onClick={() => openAdd()}
         >
           <Plus size={18} />
           Add ingredient
         </button>
       </header>
 
-      <div className="inventory-stats">
-        <div className="inventory-stat">
+      <div className="cafe-stats">
+        <div className="cafe-stat">
           <strong>{ingredients.length}</strong>
           <span>Total ingredients</span>
         </div>
 
-        <div className="inventory-stat">
-          <strong>{stockedCount}</strong>
+        <div className="cafe-stat">
+          <strong>
+            {ingredients.filter((item) => item.inStock).length}
+          </strong>
           <span>In stock</span>
         </div>
 
-        <div className="inventory-stat">
+        <div className="cafe-stat">
           <strong>
-            {ingredients.length - stockedCount}
+            {ingredients.filter((item) => !item.inStock).length}
           </strong>
           <span>Out of stock</span>
         </div>
       </div>
 
-      <div className="inventory-tabs">
-        {groups.map((group) => (
+      <div className="cafe-toolbar">
+        <div className="cafe-search">
+          <Search size={18} />
+
+          <input
+            placeholder="Search your entire kitchen..."
+            aria-label="Search ingredients"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+          />
+
+          {search && (
+            <button
+              className="kitchen-icon-button"
+              onClick={() => setSearch("")}
+              aria-label="Clear search"
+            >
+              <X size={16} />
+            </button>
+          )}
+        </div>
+
+        <select
+          value={stockFilter}
+          disabled={isSearching}
+          aria-label="Stock filter"
+          onChange={(event) => setStockFilter(event.target.value)}
+        >
+          <option value="all">All stock levels</option>
+          <option value="in">In stock</option>
+          <option value="out">Out of stock</option>
+        </select>
+      </div>
+
+      <div className="cafe-tabs">
+        {groups.map((item) => (
           <button
-            key={group.value}
+            key={item.id}
             className={
-              activeGroup === group.value ? "active" : ""
+              (isSearching ? item.id === "all" : activeGroup === item.id)
+                ? "active"
+                : ""
             }
-            onClick={() => setActiveGroup(group.value)}
+            onClick={() => {
+              setActiveGroup(item.id);
+              setSearch("");
+            }}
           >
-            {group.label}
+            {item.label}
           </button>
         ))}
       </div>
 
-      <div className="inventory-toolbar">
-        <div className="inventory-search">
-          <Search size={18} />
-
-          <input
-            placeholder="Find an ingredient..."
-            value={search}
-            onChange={(event) =>
-              setSearch(event.target.value)
-            }
-          />
-        </div>
-
-        <select
-          aria-label="Filter inventory"
-          value={filter}
-          onChange={(event) =>
-            setFilter(event.target.value)
-          }
-        >
-          <option value="all">All ingredients</option>
-          <option value="stocked">In stock</option>
-          <option value="missing">Out of stock</option>
-        </select>
-      </div>
-
-      <div className="inventory-grid">
-        {categories.map((categoryName) => {
-          const categoryItems = filteredIngredients.filter(
-            (item) => item.category === categoryName
-          );
-
-          const available = categoryItems.filter(
-            (item) => item.inStock
-          ).length;
-
-          return (
-            <section
-              className="inventory-category"
-              key={categoryName}
-            >
-              <div className="category-heading">
-                <h3>{categoryName}</h3>
-                <span>
-                  {available}/{categoryItems.length}
-                </span>
-              </div>
-
-              <div className="category-progress">
-                <div
-                  style={{
-                    width: `${
-                      (available / categoryItems.length) * 100
-                    }%`,
-                  }}
-                />
-              </div>
-
-              {categoryItems.map((item) => (
-                <div
-                  className="ingredient-row"
-                  key={item.id}
-                >
-                  <label className="ingredient-check">
-                    <input
-                      type="checkbox"
-                      checked={item.inStock}
-                      onChange={() =>
-                        toggleIngredient(item.id)
-                      }
-                    />
-
-                    <span>{item.name}</span>
-                  </label>
-
-                  <div className="ingredient-actions">
-                    <button
-                      title="Edit ingredient"
-                      aria-label={`Edit ${item.name}`}
-                      onClick={() => openEditForm(item)}
-                    >
-                      <Pencil size={15} />
-                    </button>
-
-                    <button
-                      title="Delete ingredient"
-                      aria-label={`Delete ${item.name}`}
-                      onClick={() => {
-                        if (
-                          window.confirm(
-                            `Remove ${item.name} from your kitchen?`
-                          )
-                        ) {
-                          deleteIngredient(item.id);
-                        }
-                      }}
-                    >
-                      <Trash2 size={15} />
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </section>
-          );
-        })}
-      </div>
-
-      {filteredIngredients.length === 0 && (
-        <div className="inventory-empty">
-          No ingredients found.
+      {isSearching && (
+        <div className="inventory-search-info">
+          Searching your entire kitchen · {filtered.length} results
         </div>
       )}
 
-      {showForm && (
-        <div className="inventory-modal-overlay">
+      <div className="cafe-grid">
+        {categories.map((itemCategory) => (
+          <section className="cafe-card" key={itemCategory}>
+            <h3>{itemCategory}</h3>
+
+            {filtered
+              .filter((item) => item.category === itemCategory)
+              .map((item) => {
+                const onGroceryList = groceryItems.some(
+                  (grocery) =>
+                    grocery.ingredientId === item.id ||
+                    grocery.name.toLowerCase() === item.name.toLowerCase()
+                );
+
+                return (
+                  <div className="kitchen-ingredient-row" key={item.id}>
+                    <label className="quick-food-check">
+                      <input
+                        type="checkbox"
+                        checked={item.inStock}
+                        onChange={() => toggleIngredient(item.id)}
+                      />
+
+                      <div>
+                        <span>{item.name}</span>
+
+                        <small className="ingredient-group-label">
+                          {groupLabels[item.group]}
+                        </small>
+                      </div>
+                    </label>
+
+                    <div className="kitchen-row-actions">
+                      <button
+                        className="kitchen-icon-button"
+                        disabled={onGroceryList}
+                        title="Add to groceries"
+                        aria-label={`Add ${item.name} to groceries`}
+                        onClick={() => addGroceryItem(item.name, item.id)}
+                      >
+                        {onGroceryList
+                          ? <Check size={16} />
+                          : <ShoppingBasket size={16} />}
+                      </button>
+
+                      <button
+                        className="kitchen-icon-button"
+                        aria-label={`Edit ${item.name}`}
+                        onClick={() => openEdit(item)}
+                      >
+                        <Pencil size={15} />
+                      </button>
+
+                      <button
+                        className="kitchen-icon-button danger"
+                        aria-label={`Delete ${item.name}`}
+                        onClick={() => {
+                          if (window.confirm(`Delete ${item.name}?`)) {
+                            deleteIngredient(item.id);
+                          }
+                        }}
+                      >
+                        <Trash2 size={15} />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+          </section>
+        ))}
+      </div>
+
+      {filtered.length === 0 && (
+        <div className="cafe-empty">
+          <p>No matching ingredients.</p>
+
+          <button
+            className="cafe-secondary-button"
+            onClick={() => openAdd(search.trim())}
+          >
+            <Plus size={16} />
+            {search.trim()
+              ? `Create "${search.trim()}"`
+              : "Add an ingredient"}
+          </button>
+        </div>
+      )}
+
+      {modalOpen && (
+        <div className="kitchen-modal-overlay">
           <form
-            className="inventory-modal"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Ingredient editor"
+            className="kitchen-modal"
             onSubmit={(event) => {
               event.preventDefault();
               saveIngredient();
             }}
           >
-            <div className="modal-heading">
-              <h3>
-                {editingId
-                  ? "Edit ingredient"
-                  : "Add an ingredient"}
-              </h3>
+            <div className="kitchen-heading">
+              <h3>{editing ? "Edit ingredient" : "New ingredient"}</h3>
 
               <button
                 type="button"
+                className="kitchen-icon-button"
+                onClick={() => setModalOpen(false)}
                 aria-label="Close"
-                onClick={() => setShowForm(false)}
               >
                 <X size={20} />
               </button>
             </div>
 
-            <label>
+            <label className="kitchen-field">
               Ingredient name
               <input
                 autoFocus
                 required
                 value={name}
-                onChange={(event) =>
-                  setName(event.target.value)
-                }
-                placeholder="Loading things..."
+                placeholder="e.g. Burrata"
+                onChange={(event) => setName(event.target.value)}
               />
             </label>
 
-            <label>
+            <label className="kitchen-field">
               Inventory group
               <select
-                value={formGroup}
+                value={group}
                 onChange={(event) => {
-                  const group = event.target
-                    .value as IngredientGroup;
-
-                  setFormGroup(group);
-                  setCategory(defaultCategories[group][0]);
+                  setGroup(event.target.value as IngredientGroup);
+                  setCategory("");
                 }}
               >
-                {groups.map((group) => (
-                  <option
-                    key={group.value}
-                    value={group.value}
-                  >
-                    {group.label}
-                  </option>
-                ))}
+                <option value="staples">Permanent Staples</option>
+                <option value="rotation">Weekly Rotation</option>
+                <option value="quick-foods">Quick Foods</option>
               </select>
             </label>
 
-            <label>
+            <label className="kitchen-field">
               Category
               <input
                 required
                 list="ingredient-categories"
                 value={category}
-                onChange={(event) =>
-                  setCategory(event.target.value)
-                }
+                placeholder="Choose or create a category"
+                onChange={(event) => setCategory(event.target.value)}
               />
 
               <datalist id="ingredient-categories">
-                {formCategories.map((value) => (
-                  <option key={value} value={value} />
+                {categorySuggestions.map((item) => (
+                  <option key={item} value={item} />
                 ))}
               </datalist>
             </label>
 
-            <button
-              className="primary-button"
-              type="submit"
-            >
-              {editingId
-                ? "Save changes"
-                : "Add to my kitchen"}
+            <label className="quick-food-check">
+              <input
+                type="checkbox"
+                checked={inStock}
+                onChange={(event) => setInStock(event.target.checked)}
+              />
+              Currently in stock
+            </label>
+
+            {error && <p className="kitchen-error">{error}</p>}
+
+            <button className="primary-button" type="submit">
+              <Check size={18} />
+              Save ingredient
             </button>
           </form>
         </div>

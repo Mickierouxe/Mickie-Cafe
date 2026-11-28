@@ -1,0 +1,226 @@
+
+.generator-page {
+  max-width: 850px;
+  margin: auto;
+}
+
+.generator-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 26px;
+}
+
+.generator-option {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 16px;
+  padding: 22px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--ivory);
+  color: var(--text);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.generator-option:hover {
+  transform: translateY(-2px);
+  border-color: var(--olive);
+}
+
+.generator-option.selected {
+  background: var(--sage);
+  border-color: var(--olive);
+}
+
+.generator-option-icon {
+  flex-shrink: 0;
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: var(--cream);
+  color: var(--olive);
+}
+
+.generator-option strong {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--olive);
+}
+
+.generator-option p {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.6;
+  margin: 6px 0 0;
+}
+
+.generator-form {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 30px;
+}
+
+.generator-form .quick-food-banner {
+  margin: 0;
+}
+
+.generator-stock-option {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 18px;
+  background: var(--cream);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.generator-stock-option input {
+  width: 19px;
+  height: 19px;
+  flex-shrink: 0;
+  accent-color: var(--olive);
+}
+
+.generator-stock-option strong {
+  color: var(--olive);
+  font-size: 13px;
+}
+
+.generator-stock-option p {
+  color: var(--muted);
+  font-size: 12px;
+  margin: 5px 0 0;
+}
+
+.generator-submit {
+  width: 100%;
+  justify-content: center;
+  min-height: 50px;
+  padding: 16px;
+}
+
+.generated-meal {
+  margin-top: 28px;
+  padding: 30px;
+  gap: 20px;
+  animation: meal-appear 0.3s ease;
+}
+
+.generated-meal h3 {
+  font-size: 30px;
+  line-height: 1.3;
+  color: var(--olive);
+}
+
+.generated-meal h4 {
+  color: var(--olive);
+  font-size: 17px;
+}
+
+.generated-ingredient {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.generated-ingredient:last-child {
+  border-bottom: none;
+}
+
+.generated-ingredient span {
+  flex: 1;
+  font-size: 14px;
+}
+
+.generated-ingredient small {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.generated-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.generated-actions > button {
+  flex: 1;
+  justify-content: center;
+}
+
+.generator-success {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 18px;
+  background: var(--sage);
+  color: var(--olive);
+  border-radius: 10px;
+}
+
+.generator-success > div {
+  flex: 1;
+}
+
+.generator-success strong {
+  font-size: 13px;
+}
+
+.generator-success p {
+  font-size: 12px;
+  margin: 6px 0 0;
+}
+
+.generator-page button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@keyframes meal-appear {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 650px) {
+  .generator-options {
+    grid-template-columns: 1fr;
+  }
+
+  .generator-option {
+    padding: 16px;
+  }
+
+  .generator-form,
+  .generated-meal {
+    padding: 20px;
+  }
+
+  .generated-meal h3 {
+    font-size: 25px;
+  }
+
+  .generated-actions {
+    flex-direction: column;
+  }
+
+  .generator-success {
+    flex-wrap: wrap;
+  }
+}

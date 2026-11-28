@@ -1,0 +1,131 @@
+
+.meal-preferences {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.meal-preference-section {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.meal-preference-heading > span {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  color: var(--olive);
+}
+
+.meal-preference-heading h3 {
+  margin: 0 0 6px;
+  font-family: Georgia, serif;
+  font-size: 23px;
+  font-weight: 500;
+  color: var(--olive);
+}
+
+.meal-preference-heading p {
+  margin: 0;
+  color: var(--olive);
+  opacity: 0.8;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.meal-vibe-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.meal-source-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.meal-vibe-card,
+.meal-source-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 9px;
+  min-width: 0;
+  padding: 17px;
+  background: var(--ivory, #fffcf6);
+  border: 1px solid transparent;
+  border-radius: 10px;
+  color: var(--olive, #526348);
+  text-align: left;
+  font-family: inherit;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.meal-vibe-card {
+  min-height: 112px;
+}
+
+.meal-vibe-card:hover,
+.meal-source-card:hover {
+  border-color: var(--olive);
+  transform: translateY(-2px);
+}
+
+.meal-vibe-card.selected,
+.meal-source-card.selected {
+  background: var(--olive, #526348);
+  color: var(--ivory, #fffcf6);
+}
+
+.meal-vibe-card strong,
+.meal-source-card strong {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.meal-vibe-card small,
+.meal-source-card small {
+  font-size: 11px;
+  line-height: 1.6;
+  opacity: 0.75;
+}
+
+.meal-vibe-card:focus-visible,
+.meal-source-card:focus-visible {
+  outline: 2px solid var(--olive);
+  outline-offset: 3px;
+}
+
+@media (max-width: 850px) {
+  .meal-vibe-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 650px) {
+  .meal-vibe-card,
+  .meal-source-card {
+    padding: 14px;
+  }
+
+  .meal-source-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .meal-preference-heading h3 {
+    font-size: 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .meal-vibe-card,
+  .meal-source-card {
+    transition: none;
+  }
+}
