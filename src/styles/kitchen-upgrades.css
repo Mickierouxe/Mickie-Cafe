@@ -482,3 +482,7 @@ a.cafe-secondary-button {
 .weekly-instructions { white-space: pre-wrap; margin-top: 0.6rem; }
 .cook-actions { margin-block: 1rem; }
 .weekly-page progress { width: 100%; accent-color: var(--olive); }
+
+.quick-plan { align-items: flex-end; }
+.quick-plan .kitchen-field:has(input) { flex: 1 1 12rem; }
+.quick-plan p { flex-basis: 100%; }

@@ -10,6 +10,7 @@ import type { ReactNode } from "react";
 import type { Ingredient, GroceryItem } from "../types";
 import { convenienceIngredients, initialIngredients } from "../data/ingredients";
 
+import { withHaulInStock } from "../utils/groceryHaul";
 import { matchingIngredients } from "../utils/recipeAvailability";
 
 import { applyPurchase, changeStock, mergeGroceries, restoreStock, type GroceryAddition } from "../utils/weeklyKitchen";
@@ -20,6 +21,7 @@ interface KitchenContextType {
   toggleRotationSelection: (id: string) => void;
   clearRotationSelection: () => void;
   toggleIngredient: (id: string) => void;
+  stockHaul: (names: string[]) => void;
   setIngredientStock: (id: string, inStock: boolean) => void;
   recordDepletion: (ids: string[], completionId: string) => void;
   undoDepletion: (completionId: string) => void;
@@ -223,6 +225,7 @@ export function KitchenProvider({
         toggleRotationSelection,
         clearRotationSelection: () => setRotationSelection([]),
         toggleIngredient,
+        stockHaul: (names) => setIngredients((previous) => withHaulInStock(previous, names)),
         setIngredientStock,
         recordDepletion,
         undoDepletion,

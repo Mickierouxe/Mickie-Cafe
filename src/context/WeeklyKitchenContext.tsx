@@ -35,6 +35,7 @@ interface CompletionInput {
 interface WeeklyKitchen extends WeeklyState {
   addMeals: (meals: PlanInput[]) => void;
   updateMeal: (id: string, updates: Partial<Pick<PlannedMeal, "servings" | "category">>) => void;
+  updateQuickIngredients: (id: string, names: string[]) => void;
   replaceMeal: (id: string, recipe: Recipe, sides?: Recipe[]) => void;
   removeMeal: (id: string) => void;
   confirmGroceries: (mealIds: string[], includeInStock?: string[], pantryIds?: string[]) => number;
@@ -74,13 +75,25 @@ export function WeeklyKitchenProvider({ children }: { children: ReactNode }) {
     setState((previous) => ({ ...previous, meals: [...previous.meals, ...meals] }));
   }
 
-  function updateMeal(id: string, updates: Partial<Pick<PlannedMeal, "servings" | "category">>) {
-    const existing = state.meals.find((meal) => meal.id === id && !meal.completionId);
-    if (!existing) return;
-    const revised = { ...existing, ...updates };
+  function savePlannedMeal(revised: PlannedMeal) {
+    const { id } = revised;
     setState((previous) => ({ ...previous, meals: previous.meals.map((meal) => meal.id === id ? revised : meal) }));
     const listed = groceryItems.filter((item) => item.plannedNeeds?.some((need) => need.mealId === id));
-    if (listed.length) updateGroceries(groceryNeeds([revised], ingredients, listed.filter((item) => item.plannedNeeds?.some((need) => need.mealId === id && need.force)).map((item) => id + ":" + ingredientKey(item.name))), [id]);
+    if (listed.length) {
+      const extras = listed.filter((item) => item.plannedNeeds?.some((need) => need.mealId === id && need.force))
+        .map((item) => id + ":" + ingredientKey(item.name));
+      updateGroceries(groceryNeeds([revised], ingredients, extras), [id]);
+    }
+  }
+
+  function updateMeal(id: string, updates: Partial<Pick<PlannedMeal, "servings" | "category">>) {
+    const existing = state.meals.find((meal) => meal.id === id && !meal.completionId);
+    if (existing) savePlannedMeal({ ...existing, ...updates });
+  }
+
+  function updateQuickIngredients(id: string, names: string[]) {
+    const meal = state.meals.find((entry) => entry.id === id && !entry.completionId && entry.recipe.offMenu);
+    if (meal) savePlannedMeal({ ...meal, recipe: { ...meal.recipe, ingredients: names.map((name) => [name]) } });
   }
 
   function replaceMeal(id: string, recipe: Recipe, sides: Recipe[] = []) {
@@ -158,7 +171,7 @@ export function WeeklyKitchenProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <WeeklyContext.Provider value={{ ...state, addMeals, updateMeal, replaceMeal, removeMeal, confirmGroceries, completeMeal, undoCompletion, startWeek }}>
+    <WeeklyContext.Provider value={{ ...state, addMeals, updateMeal, updateQuickIngredients, replaceMeal, removeMeal, confirmGroceries, completeMeal, undoCompletion, startWeek }}>
       {children}
     </WeeklyContext.Provider>
   );

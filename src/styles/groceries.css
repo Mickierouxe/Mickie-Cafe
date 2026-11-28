@@ -280,3 +280,40 @@
     font-size: 18px;
   }
 }
+
+.grocery-page-links { margin-top: 0.75rem; }
+.grocery-page-links a { text-decoration: underline; text-underline-offset: 0.2em; }
+.grocery-haul { display: grid; gap: 0.85rem; margin-top: 1.5rem; }
+.grocery-haul :is(h3, p) { margin: 0; }
+.grocery-haul h3, .haul-image span { display: flex; align-items: center; gap: 0.5rem; }
+.haul-form, .haul-results { display: grid; gap: 0.75rem; }
+.haul-image input { padding: 0.5rem; }
+.haul-image input::file-selector-button {
+  font: inherit;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 0.45rem 0.65rem;
+  margin-inline-end: 0.6rem;
+  color: var(--olive);
+  background: var(--ivory);
+}
+.haul-results .weekly-details ul { padding-left: 1.25rem; }
+.grocery-print-list { display: none; }
+
+@media print {
+  @page { margin: 16mm; }
+  .app-layout:has(.grocery-print-list) { display: block; min-height: 0; }
+  .app-layout:has(.grocery-print-list) .sidebar,
+  .grocery-page > :not(.grocery-print-list) { display: none !important; }
+  .app-layout:has(.grocery-print-list) .main-content { padding: 0; }
+  .grocery-page:has(.grocery-print-list) { background: white; margin: 0; padding: 0; }
+  .grocery-print-list { display: block; color: #171717; }
+  .grocery-print-list h1 { font: bold 23pt Georgia, serif; }
+  .grocery-print-list h2 { font: bold 15pt system-ui, sans-serif; margin: 0.25rem 0; }
+  .grocery-print-list h3 { font: bold 12pt system-ui, sans-serif; break-after: avoid; margin-top: 1rem; }
+  .grocery-print-list ul { list-style: none; margin: 0; padding: 0; }
+  .grocery-print-list li { display: flex; align-items: flex-start; gap: 0.5rem; padding: 0.28rem 0; break-inside: avoid; }
+  .grocery-print-list small { display: block; }
+  .printed-checkbox { width: 0.9rem; height: 0.9rem; border: 1px solid currentColor; flex: 0 0 auto; display: inline-grid; place-items: center; margin-top: 2px; }
+  .printed-checked strong { text-decoration: line-through; }
+}

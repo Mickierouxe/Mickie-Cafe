@@ -1,7 +1,9 @@
 
 import { Link } from "react-router-dom";
+import GroceryHaul from "../components/GroceryHaul";
+import { useWeeklyKitchen } from "../context/WeeklyKitchenContext";
 import IngredientOut from "../components/IngredientOut";
-import { combinedQuantities, plannedMealLabels } from "../utils/weeklyKitchen";
+import { combinedQuantities, groceryNeeds, ingredientKey, plannedMealLabels } from "../utils/weeklyKitchen";
 import { useState } from "react";
 import {
   Plus,
@@ -9,6 +11,8 @@ import {
   ShoppingBasket,
   CheckCircle2,
   PackagePlus,
+  Printer,
+  CalendarPlus,
 } from "lucide-react";
 
 import { useKitchen } from "../context/KitchenContext";
@@ -27,6 +31,12 @@ export default function GroceryList() {
   } = useKitchen();
 
   const [newItem, setNewItem] = useState("");
+  const [menuStatus, setMenuStatus] = useState("");
+  const { meals, confirmGroceries } = useWeeklyKitchen();
+  const activeMeals = meals.filter((meal) => !meal.completionId);
+  const newNeeds = new Set(groceryNeeds(activeMeals, ingredients).filter((addition) => !groceryItems.some((item) =>
+    ingredientKey(item.name) === ingredientKey(addition.name) && item.plannedNeeds?.some((need) => need.mealId === addition.plannedNeed?.mealId)
+  )).map((addition) => ingredientKey(addition.name))).size;
 
   const checkedCount = groceryItems.filter(
     (item) => item.checked
@@ -68,7 +78,7 @@ export default function GroceryList() {
 
         <h2>Grocery List</h2>
         <p>Provisions for two, plus whatever the spirits put in the cart.</p>
-        <Link to="/weekly?view=discover">Build Our Grocery List from meals</Link>
+        <div className="weekly-actions grocery-page-links"><Link to="/weekly?view=menu">Weekly Restock</Link><Link to="/weekly?view=discover">Find more meals</Link><a href="#grocery-haul">Get haul ideas</a></div>
       </header>
 
       <section className="shopping-progress">
@@ -113,6 +123,16 @@ export default function GroceryList() {
       </form>
 
       <div className="grocery-toolbar">
+        {activeMeals.length > 0 && <button className="grocery-secondary-button" type="button" onClick={() => {
+          const count = confirmGroceries(activeMeals.map(({ id }) => id));
+          setMenuStatus(count ? "Weekly groceries are on your checklist." : "No weekly ingredients to add right now.");
+        }}>
+          <CalendarPlus size={17} />
+          {newNeeds ? "Add missing from weekly menu (" + newNeeds + ")" : "Update from weekly menu"}
+        </button>}
+        <button className="grocery-secondary-button" type="button" disabled={!groceryItems.length} onClick={() => window.print()}>
+          <Printer size={17} /> Print / Save PDF
+        </button>
         <button
           className="grocery-secondary-button"
           onClick={addMissingStaples}
@@ -136,6 +156,8 @@ export default function GroceryList() {
           </button>
         )}
       </div>
+
+      {menuStatus && <p className="grocery-menu-status" role="status">{menuStatus}</p>}
 
       <div className="grocery-grid">
         {categories.map((category) => {
@@ -228,6 +250,32 @@ export default function GroceryList() {
           </button>
         </div>
       )}
+      <GroceryHaul />
+
+      <article className="grocery-print-list" aria-hidden="true">
+        <h1>The Mickie Café</h1>
+        <h2>Shopping checklist</h2>
+        <p>{checkedCount} of {groceryItems.length} collected</p>
+        {categories.map((category) => (
+          <section key={category}>
+            <h3>{category}</h3>
+            <ul>
+              {organizedItems.filter((item) => item.category === category).map((item) => (
+                <li className={item.checked ? "printed-checked" : undefined} key={item.id}>
+                  <span className="printed-checkbox">{item.checked ? "✓" : ""}</span>
+                  <div>
+                    <strong>{item.name}</strong>
+                    {!!item.plannedNeeds?.length && <small>
+                      {combinedQuantities(item.plannedNeeds).join(" + ") || "Quantity not specified"}
+                      {" · For "}{plannedMealLabels(item.plannedNeeds).join(", ")}
+                    </small>}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+      </article>
     </div>
   );
 }

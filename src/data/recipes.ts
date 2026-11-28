@@ -32,6 +32,7 @@ export interface Recipe {
   sideKind?: "vegetable" | "starch" | "bread";
   sideIds?: string[];
   minimalCookware?: boolean;
+  offMenu?: boolean;
 }
 
 

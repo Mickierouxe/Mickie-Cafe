@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import MealActions from "../components/MealActions";
 import IngredientOut from "../components/IngredientOut";
 import WeeklyDiscovery from "../components/WeeklyDiscovery";
 import WeeklyRecommendations from "../components/WeeklyRecommendations";
 import { useKitchen } from "../context/KitchenContext";
+import { splitGroceryNames } from "../utils/groceryHaul";
 import { useRecipes } from "../context/RecipeContext";
 import { useWeeklyKitchen } from "../context/WeeklyKitchenContext";
 import {
@@ -33,16 +34,52 @@ const resetSteps = [
 
 const displayDate = (date: string) => new Date(date).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
 
+function QuickMealForm() {
+  const { addMeals } = useWeeklyKitchen();
+  const [name, setName] = useState("");
+  const [category, setCategory] = useState<PlanCategory>("Dinner");
+  const [saved, setSaved] = useState("");
+  return (
+    <form className="weekly-actions quick-plan" onSubmit={(event) => {
+      event.preventDefault();
+      const title = name.trim();
+      if (!title) return;
+      const recipeCategory = category === "Breakfast" || category === "Lunch" ? category : "Dinner";
+      addMeals([{ category, recipe: {
+        id: "off-menu:" + ingredientKey(title), name: title, category: recipeCategory,
+        section: "Off the menu", servings: 2, ingredients: [], offMenu: true,
+      } }]);
+      setName("");
+      setSaved(title + " is on the menu.");
+    }}>
+      <label className="kitchen-field">
+        Quick meal name
+        <input value={name} onChange={(event) => setName(event.target.value)} placeholder="e.g. Chili" maxLength={100} />
+      </label>
+      <label className="kitchen-field">
+        Plan as
+        <select value={category} onChange={(event) => setCategory(event.target.value as PlanCategory)}>
+          {planCategories.map((kind) => <option key={kind}>{kind}</option>)}
+        </select>
+      </label>
+      <button className="primary-button" disabled={!name.trim()} type="submit">Add meal</button>
+      {saved && <p role="status">{saved}</p>}
+    </form>
+  );
+}
+
 function PlanCard({ meal, onReplace }: { meal: PlannedMeal; onReplace: () => void }) {
   const { ingredients } = useKitchen();
-  const { updateMeal, removeMeal, addMeals } = useWeeklyKitchen();
+  const { updateMeal, removeMeal, addMeals, updateQuickIngredients, confirmGroceries } = useWeeklyKitchen();
+  const [newIngredients, setNewIngredients] = useState("");
+  const [listStatus, setListStatus] = useState("");
   const [confirmRemoval, setConfirmRemoval] = useState(false);
   const requirements = mealRequirements(meal, ingredients);
   const missing = requirements.filter((item) => !item.available).length;
   return (
     <article className="cafe-card weekly-panel">
       <h3>{meal.recipe.name}</h3>
-      <p>{meal.completionId ? "Made it" : missing ? missing + " ingredient requirements missing" : "Ready to make"}</p>
+      <p>{meal.completionId ? "Made it" : !requirements.length ? "Ingredients not listed yet" : missing ? missing + " ingredient requirements missing" : "Ready to make"}</p>
       {!meal.completionId && (
         <div className="weekly-actions">
           <label className="kitchen-field">
@@ -63,6 +100,7 @@ function PlanCard({ meal, onReplace }: { meal: PlannedMeal; onReplace: () => voi
       )}
       <details className="weekly-details">
         <summary>Ingredients and prep</summary>
+        {!requirements.length && <p>Add ingredients as you figure out what you need.</p>}
         <ul className="weekly-list">
           {requirements.map((item, index) => (
             <li className="weekly-choice" key={index}>
@@ -71,6 +109,9 @@ function PlanCard({ meal, onReplace }: { meal: PlannedMeal; onReplace: () => voi
                 <small>{item.available ? "In stock" : "Missing"}{item.dish && " · " + item.dish}</small>
               </div>
               <IngredientOut id={item.ingredientId} name={item.name} />
+              {meal.recipe.offMenu && !meal.completionId && !item.dish && <button className="cafe-secondary-button" type="button" onClick={() =>
+                updateQuickIngredients(meal.id, meal.recipe.ingredients.filter((_, position) => position !== index).map(([name]) => name))
+              }>Remove ingredient</button>}
             </li>
           ))}
         </ul>
@@ -85,6 +126,26 @@ function PlanCard({ meal, onReplace }: { meal: PlannedMeal; onReplace: () => voi
           <a href={meal.recipe.sourceUrl} target="_blank" rel="noreferrer">Open original recipe</a>
         )}
       </details>
+      {meal.recipe.offMenu && !meal.completionId && (
+        <form className="weekly-actions quick-plan" onSubmit={(event) => {
+          event.preventDefault();
+          const names = splitGroceryNames([...meal.recipe.ingredients.map(([name]) => name), newIngredients].join("\n"));
+          updateQuickIngredients(meal.id, names);
+          setNewIngredients("");
+          setListStatus("");
+        }}>
+          <label className="kitchen-field">
+            Add ingredients
+            <input value={newIngredients} onChange={(event) => setNewIngredients(event.target.value)} placeholder="e.g. Black beans, tomato sauce" />
+          </label>
+          <button className="cafe-secondary-button" type="submit" disabled={!newIngredients.trim()}>Add ingredients</button>
+        </form>
+      )}
+      {meal.recipe.offMenu && !meal.completionId && missing > 0 && <button className="cafe-secondary-button" type="button" onClick={() => {
+        const count = confirmGroceries([meal.id]);
+        setListStatus(count + " items on Shit We Need.");
+      }}>Add missing ingredients to groceries</button>}
+      {listStatus && <p role="status">{listStatus} <Link to="/groceries">Open shopping list</Link></p>}
       <MealActions recipe={meal.recipe} sides={meal.sides} plan={meal} offerPlanning={false} />
       <div className="weekly-actions">
         <button className="cafe-secondary-button" type="button" onClick={() =>
@@ -317,6 +378,7 @@ function WeeklyReset() {
 
 export default function WeeklyKitchen() {
   const [search, setSearch] = useSearchParams();
+  const navigate = useNavigate();
   const currentView = search.get("view") ?? "menu";
   const view = views.some(([key]) => key === currentView) ? currentView : "menu";
   const { meals, weekStartedAt, history, confirmGroceries } = useWeeklyKitchen();
@@ -349,7 +411,14 @@ export default function WeeklyKitchen() {
           <div className="cafe-card weekly-panel">
             <h3>Things We Actually Intended to Eat</h3>
             <p>{active.length} upcoming · {completed.length} made · Cycle started {displayDate(weekStartedAt)}</p>
-            <Link to="/weekly?view=discover">Find meals to plan</Link>
+            <QuickMealForm />
+            <div className="weekly-actions">
+              <Link to="/weekly?view=discover">Find meals to plan</Link>
+              <button className="cafe-secondary-button" type="button" onClick={() => {
+                confirmGroceries(active.map(({ id }) => id));
+                navigate("/groceries");
+              }}>Shop this menu</button>
+            </div>
           </div>
           {planCategories.map((category) => {
             const group = active.filter((meal) => meal.category === category);
