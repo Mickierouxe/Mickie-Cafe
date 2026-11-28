@@ -1,4 +1,5 @@
 
+import IngredientOut from "../components/IngredientOut";
 import { useState } from "react";
 import {
   Plus,
@@ -54,6 +55,7 @@ export default function Inventory() {
   const [category, setCategory] = useState("");
   const [group, setGroup] = useState<IngredientGroup>("staples");
   const [inStock, setInStock] = useState(true);
+  const [safeFood, setSafeFood] = useState(false);
   const [error, setError] = useState("");
 
   const query = search.trim().toLowerCase();
@@ -98,6 +100,7 @@ export default function Inventory() {
     setCategory("");
     setGroup(activeGroup === "all" ? "staples" : activeGroup);
     setInStock(true);
+    setSafeFood(false);
     setError("");
     setModalOpen(true);
   }
@@ -108,6 +111,7 @@ export default function Inventory() {
     setCategory(item.category);
     setGroup(item.group);
     setInStock(item.inStock);
+    setSafeFood(Boolean(item.safeFood));
     setError("");
     setModalOpen(true);
   }
@@ -137,6 +141,7 @@ export default function Inventory() {
       category: cleanCategory,
       group,
       inStock,
+      safeFood,
     };
 
     if (editing) {
@@ -279,6 +284,7 @@ export default function Inventory() {
                     </label>
 
                     <div className="kitchen-row-actions">
+                      <IngredientOut id={item.id} name={item.name} />
                       <button
                         className="kitchen-icon-button"
                         disabled={onGroceryList}
@@ -406,6 +412,15 @@ export default function Inventory() {
                 onChange={(event) => setInStock(event.target.checked)}
               />
               Currently in stock
+            </label>
+
+            <label className="quick-food-check">
+              <input
+                type="checkbox"
+                checked={safeFood}
+                onChange={(event) => setSafeFood(event.target.checked)}
+              />
+              Show in Safe Foods
             </label>
 
             {error && <p className="kitchen-error">{error}</p>}

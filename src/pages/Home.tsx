@@ -34,15 +34,20 @@ import {
 import { useKitchen } from "../context/KitchenContext";
 import { useRecipes } from "../context/RecipeContext";
 
-import { generateMeal } from "../utils/mealGenerator";
+import { chooseMeal, defaultGeneratorOptions, getMealPool, type MealSuggestion } from "../utils/mealGenerator";
+import MealSwap from "../components/MealSwap";
+import MealSides from "../components/MealSides";
+import MealActions from "../components/MealActions";
+import IngredientOut from "../components/IngredientOut";
+import { useWeeklyKitchen } from "../context/WeeklyKitchenContext";
+import { recipeSnapshot, todayPossibilities } from "../utils/weeklyKitchen";
 import { getRecipeAvailability } from "../utils/recipeAvailability";
 
 import type {
   GeneratorOptions,
 } from "../utils/mealGenerator";
 
-import type { Recipe } from "../data/recipes";
-import MealPreferences from "../components/MealPreferences";
+import RouletteForm from "../components/RouletteForm";
 import "../styles/cafe.css";
 import "../styles/kitchen-upgrades.css";
 import "../styles/home.css";
@@ -86,7 +91,7 @@ const sections = [
   {
     title: "How Not to Burn Shit",
     description:
-      "Culinary survival skills for the occasionally domestic.",
+      "Spells for people who own exactly one good pan.",
     path: "/cooking-guide",
     icon: CookingPot,
   },
@@ -99,33 +104,10 @@ const sections = [
   },
 ];
 
-const mealTypes = [
-  {
-    value: "Breakfast",
-    label: "Breakfast",
-    icon: Coffee,
-  },
-  {
-    value: "Lunch",
-    label: "Lunch",
-    icon: Sandwich,
-  },
-  {
-    value: "Dinner",
-    label: "Dinner",
-    icon: CookingPot,
-  },
-  {
-    value: "Any",
-    label: "Surprise me",
-    icon: Shuffle,
-  },
-] as const;
-
 const greetings = [
   "The chef is emotionally unavailable, but the food is pretty good.",
   "We have food at home. Unfortunately.",
-  "Welcome to our occasionally domestic era.",
+  "The kitchen coven is in session.",
   "Serving good food and questionable decisions.",
   "Let's turn these groceries into something other than compost.",
 ];
@@ -156,26 +138,17 @@ export default function Home() {
 
   const [search, setSearch] = useState("");
 
-  const [showAdvanced, setShowAdvanced] =
-    useState(false);
-
   const [expandedRecipe, setExpandedRecipe] =
     useState<string | null>(null);
 
-const [options, setOptions] =
-  useState<GeneratorOptions>({
-    templateId: "any",
-    category: "Any",
-    effort: "Any",
-    preferredIngredient: "",
-    servings: 2,
-    onlyInStock: true,
-    vibe: "any",
-    source: "any",
-  });
+  const [options, setOptions] =
+    useState(defaultGeneratorOptions);
 
-  const [generated, setGenerated] =
-    useState<Omit<Recipe, "id"> | null>(null);
+  const [suggestion, setGenerated] = useState<MealSuggestion | null>(null);
+  const generated = suggestion?.recipe;
+  const { meals: weeklyMeals } = useWeeklyKitchen();
+  const pool = getMealPool(ingredients, options, recipes, weeklyMeals);
+  const plannedMeal = weeklyMeals.find((meal) => meal.id === suggestion?.plannedMealId);
 
   const [saved, setSaved] = useState(false);
 
@@ -203,13 +176,9 @@ const [options, setOptions] =
     (item) => item.availability.ready
   );
 
-  const specials = [...readyMeals]
-    .sort(
-      (a, b) =>
-        Number(Boolean(b.recipe.favorite)) -
-        Number(Boolean(a.recipe.favorite))
-    )
-    .slice(0, 4);
+  const specials = todayPossibilities(weeklyMeals, recipes, ingredients);
+  const showingWeeklyMenu = specials.some(({ plan }) => Boolean(plan));
+  const hasUnfinishedPlans = weeklyMeals.some((meal) => !meal.completionId);
 
   // QUICK INVENTORY SEARCH
 
@@ -230,10 +199,7 @@ const [options, setOptions] =
 
   const generatedAvailability = generated
     ? getRecipeAvailability(
-        {
-          ...generated,
-          id: "home-preview",
-        },
+        generated,
         ingredients
       )
     : null;
@@ -285,27 +251,14 @@ const [options, setOptions] =
       return;
     }
 
-const result = generateMeal(
-  ingredients,
-  options,
-  recipes
-);
 
-    if (!result) {
-      setGenerated(null);
-
-      setError(
-        "The fridge gods are not cooperating. Try another meal type or allow a few missing ingredients."
-      );
-
-      return;
-    }
-
+    const result = chooseMeal(pool.candidates);
     setGenerated(result);
+    if (!result) setError(pool.error);
   }
 
   function saveGenerated() {
-    if (!generated || saved) return;
+    if (!generated || saved || suggestion?.savedId) return;
 
     addRecipe(generated);
     setSaved(true);
@@ -313,6 +266,10 @@ const result = generateMeal(
 
   function editGenerated() {
     if (!generated) return;
+    if (suggestion?.savedId) {
+      navigate("/menu/" + suggestion.savedId + "/edit");
+      return;
+    }
 
     navigate("/menu/manual", {
       state: {
@@ -329,7 +286,7 @@ const result = generateMeal(
       <section className="home-hero">
         <div className="home-hero-content">
           <span className="eyebrow">
-            EST. 2026 · QUESTIONABLY DOMESTIC
+            THE KITCHEN COVEN
           </span>
 
           <h2>The Mickie Café</h2>
@@ -484,6 +441,7 @@ const result = generateMeal(
                     </div>
                   </label>
 
+                  <IngredientOut id={item.id} name={item.name} />
                   {!item.inStock && (
                     <button
                       className="home-icon-button"
@@ -525,219 +483,36 @@ const result = generateMeal(
 
       {/* FRIDGE ROULETTE */}
 
-      <section className="home-roulette">
-
-        <div className="roulette-heading">
-          <div>
-            <span className="eyebrow">
-              CULINARY WITCHCRAFT
-            </span>
-
-            <h2>What the hell are we eating?</h2>
-
-            <p>
-              Because staring into the fridge isn't a meal plan.
-            </p>
-          </div>
-
-          <div className="roulette-heading-icon">
-            <Shuffle
-              size={38}
-              strokeWidth={1.3}
-            />
-          </div>
-        </div>
-
-        <div className="home-meal-types">
-          {mealTypes.map(
-            ({ value, label, icon: Icon }) => (
-              <button
-                key={value}
-                type="button"
-                className={`home-meal-type ${
-                  options.category === value
-                    ? "selected"
-                    : ""
-                }`}
-                onClick={() =>
-                  updateOptions("category", value)
-                }
-              >
-                <Icon size={26} strokeWidth={1.5} />
-                <span>{label}</span>
-              </button>
-            )
-          )}
-        </div>
-
-        <MealPreferences
-        vibe={options.vibe ?? "any"}
-        source={options.source ?? "any"}
-        onVibeChange={(value) =>
-          updateOptions("vibe", value)
-        }
-        onSourceChange={(value) =>
-        updateOptions("source", value)
-        }
-/>
-        <div className="roulette-controls">
-
-          <label className="kitchen-field">
-            How much emotional labor?
-
-            <select
-              value={options.effort}
-              onChange={(event) =>
-                updateOptions(
-                  "effort",
-                  event.target.value as
-                    GeneratorOptions["effort"]
-                )
-              }
-            >
-              <option value="Any">
-                Whatever tastes good
-              </option>
-
-              <option value="No thinking">
-                Barely functioning
-              </option>
-
-              <option value="Stupid easy">
-                Minimal dishes or I'm out
-              </option>
-
-              <option value="A little effort">
-                I can be a little domestic
-              </option>
-            </select>
-          </label>
-
-          <label className="kitchen-field">
-            Hungry creatures
-
-            <input
-              type="number"
-              min={1}
-              max={12}
-              value={options.servings}
-              onChange={(event) =>
-                updateOptions(
-                  "servings",
-                  Number(event.target.value)
-                )
-              }
-            />
-          </label>
-
-        </div>
-
-        <button
-          type="button"
-          className="roulette-advanced-toggle"
-          onClick={() =>
-            setShowAdvanced((previous) => !previous)
-          }
-        >
-          {showAdvanced ? (
-            <ChevronUp size={17} />
-          ) : (
-            <ChevronDown size={17} />
-          )}
-
-          I have a specific craving
-        </button>
-
-        {showAdvanced && (
-          <div className="roulette-advanced">
-            <label className="kitchen-field">
-              What ingredient are we obsessed with?
-
-              <input
-                list="home-ingredient-options"
-                placeholder="Gnocchi, salmon, mushrooms..."
-                value={options.preferredIngredient}
-                onChange={(event) =>
-                  updateOptions(
-                    "preferredIngredient",
-                    event.target.value
-                  )
-                }
-              />
-
-              <datalist id="home-ingredient-options">
-                {ingredients.map((item) => (
-                  <option
-                    key={item.id}
-                    value={item.name}
-                  />
-                ))}
-              </datalist>
-            </label>
-          </div>
-        )}
-
-        <label className="roulette-stock-toggle">
-          <input
-            type="checkbox"
-            checked={options.onlyInStock}
-            onChange={(event) =>
-              updateOptions(
-                "onlyInStock",
-                event.target.checked
-              )
-            }
-          />
-
-          <div>
-            <strong>
-              We are NOT going to the store.
-            </strong>
-
-            <small>
-              Only use things already in the stash.
-            </small>
-          </div>
-        </label>
-
-        {error && (
-          <div className="roulette-error">
-            {error}
-          </div>
-        )}
-
-        <button
-          type="button"
-          className="roulette-generate-button"
-          onClick={handleGenerate}
-        >
-          <Shuffle size={20} />
-
-          {generated
-            ? "Nah, give me something else"
-            : "Do the thinking for me"}
-        </button>
-
-        <Link
-          to="/menu/new"
-          className="roulette-full-link"
-        >
-          More ways to make delicious shit
-          <ArrowUpRight size={14} />
-        </Link>
-
-      </section>
+      <RouletteForm
+        options={options}
+        update={updateOptions}
+        ingredients={ingredients}
+        count={pool.candidates.length}
+        error={error}
+        onRoll={handleGenerate}
+        rolled={Boolean(generated)}
+        footer={<>
+          <Link to="/menu/new">Open full recipe builder <ArrowUpRight size={14} /></Link>
+          <Link to="/weekly?view=discover">Build Our Grocery List</Link>
+        </>}
+      />
 
       {/* GENERATED MEAL */}
 
       {generated && generatedAvailability && (
-        <section className="home-generated">
+        <section className="home-generated roulette-result">
 
           <span className="eyebrow">
             THE FRIDGE GODS HAVE SPOKEN
           </span>
 
           <h2>{generated.name}</h2>
+          {plannedMeal && <p className="meal-description">On this week’s menu</p>}
+          {generated.foodStyle && <p className="meal-description">{generated.section}</p>}
+          {generated.sourceUrl && /^https?:\/\//i.test(generated.sourceUrl) && (
+            <a className="cafe-secondary-button" href={generated.sourceUrl} target="_blank" rel="noreferrer">Open original recipe</a>
+          )}
+          {suggestion?.notices.map((notice) => <p key={notice}>{notice}</p>)}
 
           <p className="home-generated-description">
             {generated.description}
@@ -746,12 +521,12 @@ const result = generateMeal(
           <div className="home-meal-meta">
             <span>
               <Clock size={16} />
-              {generated.cookingTime} min
+              {generated.cookingTime === undefined ? "Time varies" : generated.cookingTime + " min"}
             </span>
 
             <span>
               <Users size={16} />
-              {generated.servings} servings
+              {generated.servings === undefined ? "Servings vary" : generated.servings + " servings"}
             </span>
 
             <span>
@@ -770,7 +545,7 @@ const result = generateMeal(
           </div>
 
           <p className="home-availability">
-            {generatedAvailability.ready
+            {!generatedAvailability.total ? "Ingredient list unavailable. Check the source before cooking." : generatedAvailability.ready
               ? "Look at you having your life together."
               : `${generatedAvailability.missing.length} things missing. Rude.`}
           </p>
@@ -783,7 +558,7 @@ const result = generateMeal(
               {generatedAvailability.requirements.map(
                 (item, index) => (
                   <div
-                    className="home-recipe-ingredient"
+                    className="home-recipe-ingredient home-generated-ingredient"
                     key={index}
                   >
                     <span
@@ -797,22 +572,26 @@ const result = generateMeal(
                     <small>
                       {generated.quantities?.[index]}
                     </small>
+                      <IngredientOut id={item.ingredientId} name={item.name} />
+                    {suggestion && !saved && (
+                      <MealSwap suggestion={suggestion} index={index} inventory={ingredients} options={options} onSwap={setGenerated} />
+                    )}
                   </div>
                 )
               )}
             </div>
 
-            <div>
+            {(!generated.foodStyle || generated.instructions) && <div>
               <h3>How not to fuck it up</h3>
 
               <p className="home-instructions">
-                {generated.instructions}
+                {generated.instructions || "No instructions have been saved for this recipe yet."}
               </p>
-            </div>
+            </div>}
 
           </div>
 
-          {!generatedAvailability.ready && (
+          {!generatedAvailability.ready && generatedAvailability.total > 0 && (
             <button
               className="cafe-secondary-button"
               disabled={missingToAdd.length === 0}
@@ -832,6 +611,15 @@ const result = generateMeal(
                 : "Already on the list, bestie"}
             </button>
           )}
+
+          <MealSides sides={suggestion?.sides ?? []} />
+          <MealActions
+            key={(suggestion?.plannedMealId ?? suggestion?.savedId ?? generated.name)}
+            recipe={plannedMeal?.recipe ?? recipeSnapshot(generated, suggestion?.savedId)}
+            sides={suggestion?.sides}
+            plan={plannedMeal}
+            offerPlanning={!plannedMeal}
+          />
 
           <div className="home-generated-actions">
 
@@ -854,7 +642,7 @@ const result = generateMeal(
 
             <button
               className="primary-button"
-              disabled={saved}
+              disabled={saved || Boolean(suggestion?.savedId)}
               onClick={saveGenerated}
             >
               {saved ? (
@@ -863,9 +651,7 @@ const result = generateMeal(
                 <Save size={17} />
               )}
 
-              {saved
-                ? "Saved, chef!"
-                : "That's a keeper"}
+              {suggestion?.savedId ? "Already on the menu" : saved ? "Saved, chef!" : "That's a keeper"}
             </button>
 
           </div>
@@ -880,21 +666,25 @@ const result = generateMeal(
         <div className="home-section-heading">
           <div>
             <span className="eyebrow">
-              STRAIGHT FROM THE STASH
+              {showingWeeklyMenu ? "ON THE WEEKLY MENU" : "STRAIGHT FROM THE STASH"}
             </span>
 
             <h2>Today's delicious possibilities</h2>
 
             <p>
-              Things you can make without buying more shit.
+              {showingWeeklyMenu
+                ? "You already planned it. The ingredients are here. This is your sign."
+                : hasUnfinishedPlans
+                  ? "Nothing on the weekly menu is fully in stock yet. These are ready from the stash."
+                  : "Stash picks until you have a weekly menu meal ready to cook."}
             </p>
           </div>
 
           <Link
-            to="/menu"
+            to="/weekly?view=menu"
             className="home-text-link"
           >
-            Full menu
+            Weekly menu
             <ArrowUpRight size={15} />
           </Link>
         </div>
@@ -902,9 +692,9 @@ const result = generateMeal(
         {specials.length > 0 ? (
           <div className="home-specials-grid">
 
-            {specials.map(({ recipe, availability }) => (
+            {specials.map(({ key, recipe, plan, ingredients: requirements }) => (
               <article
-                key={recipe.id}
+                key={key}
                 className="home-special-card"
               >
                 {recipe.imageUrl ? (
@@ -929,7 +719,7 @@ const result = generateMeal(
                 <div className="home-special-content">
 
                   <div className="home-special-top">
-                    <span>{recipe.category}</span>
+                    <span>{plan?.category ?? recipe.category}</span>
 
                     {recipe.favorite && (
                       <Heart
@@ -943,9 +733,11 @@ const result = generateMeal(
 
                   <p className="home-special-ready">
                     <Check size={15} />
-                    Everything's in the stash
+                    {plan ? "Planned and ready" : "Everything’s in the stash"}
                   </p>
 
+                  {plan && <small className="home-special-time"><Users size={14} />{plan.servings} servings</small>}
+                  {plan && plan.sides.length > 0 && <p>With {plan.sides.map((side) => side.name).join(" and ")}</p>}
                   {recipe.cookingTime !== undefined && (
                     <small className="home-special-time">
                       <Clock size={14} />
@@ -957,27 +749,27 @@ const result = generateMeal(
                     className="home-special-toggle"
                     onClick={() =>
                       setExpandedRecipe(
-                        expandedRecipe === recipe.id
+                        expandedRecipe === key
                           ? null
-                          : recipe.id
+                          : key
                       )
                     }
                   >
-                    {expandedRecipe === recipe.id
+                    {expandedRecipe === key
                       ? "Hide the details"
                       : "Ooh, what's in that?"}
 
-                    {expandedRecipe === recipe.id ? (
+                    {expandedRecipe === key ? (
                       <ChevronUp size={16} />
                     ) : (
                       <ChevronDown size={16} />
                     )}
                   </button>
 
-                  {expandedRecipe === recipe.id && (
+                  {expandedRecipe === key && (
                     <div className="home-special-expanded">
 
-                      {availability.requirements.map(
+                      {requirements.map(
                         (item, index) => (
                           <div
                             key={index}
@@ -988,8 +780,9 @@ const result = generateMeal(
                             <span>{item.name}</span>
 
                             <small>
-                              {recipe.quantities?.[index]}
+                              {item.quantity}
                             </small>
+                            <IngredientOut id={item.ingredientId} name={item.name} />
                           </div>
                         )
                       )}
@@ -1000,11 +793,14 @@ const result = generateMeal(
                         </p>
                       )}
 
+                      {plan && <MealSides sides={plan.sides} />}
+                      <MealActions recipe={recipe} plan={plan} offerPlanning={!plan} />
+
                       <Link
-                        to={`/menu/${recipe.id}/edit`}
+                        to={plan ? "/weekly?view=menu" : `/menu/${recipe.id}/edit`}
                         className="home-text-link"
                       >
-                        Open recipe
+                        {plan ? "Open weekly menu" : "Open recipe"}
                         <ArrowUpRight size={15} />
                       </Link>
 
@@ -1026,8 +822,7 @@ const result = generateMeal(
             <h3>Three sauces and a dream.</h3>
 
             <p>
-              No saved meals are fully in stock right now.
-              Check your inventory or try Fridge Roulette.
+              No planned or saved meals are fully in stock right now. Check the stash or pick something to restock.
             </p>
 
             <Link

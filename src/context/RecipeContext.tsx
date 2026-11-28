@@ -7,7 +7,8 @@ import {
 } from "react";
 
 import type { ReactNode } from "react";
-import { recipes as initialRecipes } from "../data/recipes";
+import { recipes as initialRecipes, newCafeRecipes } from "../data/recipes";
+import { householdRecipes } from "../data/householdRecipes";
 import type { Recipe } from "../data/recipes";
 
 interface RecipeContextType {
@@ -18,6 +19,12 @@ interface RecipeContextType {
   toggleFavorite: (id: string) => void;
 }
 
+const RECIPE_STORAGE_KEY = "mickie-cafe-recipes";
+const RELEASE_CATALOGS = [
+  { key: "mickie-cafe-catalog-cafe-specials", recipes: newCafeRecipes },
+  { key: "mickie-cafe-catalog-household-v1", recipes: householdRecipes },
+];
+
 const RecipeContext = createContext<RecipeContextType | undefined>(
   undefined
 );
@@ -25,25 +32,32 @@ const RecipeContext = createContext<RecipeContextType | undefined>(
 export function RecipeProvider({ children }: { children: ReactNode }) {
   const [recipes, setRecipes] = useState<Recipe[]>(() => {
     try {
-      const saved = localStorage.getItem("mickie-cafe-recipes");
+      const saved = localStorage.getItem(RECIPE_STORAGE_KEY);
 
       if (saved) {
         const parsed = JSON.parse(saved);
 
-        if (Array.isArray(parsed)) return parsed;
+        if (Array.isArray(parsed)) {
+          const ids = new Set(parsed.map((recipe: Recipe) => recipe.id));
+          const additions = RELEASE_CATALOGS.flatMap(({ key, recipes }) =>
+            localStorage.getItem(key) ? [] : recipes.filter((recipe) => !ids.has(recipe.id))
+          );
+          return [...parsed, ...additions];
+        }
       }
     } catch {
       // Fall back to the original recipes.
     }
 
-    return initialRecipes;
+    return [...initialRecipes, ...RELEASE_CATALOGS.flatMap(({ recipes }) => recipes)];
   });
 
   useEffect(() => {
     localStorage.setItem(
-      "mickie-cafe-recipes",
+      RECIPE_STORAGE_KEY,
       JSON.stringify(recipes)
     );
+    RELEASE_CATALOGS.forEach(({ key }) => localStorage.setItem(key, "1"));
   }, [recipes]);
 
   function addRecipe(recipe: Omit<Recipe, "id">) {

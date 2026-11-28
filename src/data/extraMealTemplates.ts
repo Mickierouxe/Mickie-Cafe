@@ -52,7 +52,7 @@ export const extraMealTemplates: MealTemplate[] = [
 
   meal(
     "salmon-cafe-bagel",
-    "Fancy Little Salmon Bagel",
+    "Smoked Salmon Café Bagel",
     "Breakfast",
     "Stupid easy",
     10,
@@ -114,7 +114,7 @@ export const extraMealTemplates: MealTemplate[] = [
     "Chocolate Banana Breakfast Situation",
     "Breakfast",
     "No thinking",
-    5,
+    480,
     [
       ["Oats", 0.5, "cup"],
       ["Soy milk", 0.5, "cup"],
@@ -854,6 +854,263 @@ export const extraMealTemplates: MealTemplate[] = [
       "Cook sliced kielbasa according to its package.",
       "Cook peas according to package directions.",
       "Combine everything in a skillet with garlic butter.",
+    ]
+  ),
+
+  meal(
+    "garlic-kielbasa-couscous",
+    "Garlic Butter Kielbasa Couscous",
+    "Dinner",
+    "Stupid easy",
+    20,
+    [
+      ["Kielbasa", 120, "g"],
+      ["Couscous", 0.33, "cup"],
+      ["Bell peppers", 0.5, "cup"],
+      ["Garlic butter", 1, "tbsp"],
+    ],
+    [
+      "Prepare the couscous according to the package.",
+      "Slice the kielbasa and peppers. Sauté them in garlic butter until the peppers soften and the kielbasa is cooked as directed on its package.",
+      "Fluff the couscous and fold in the kielbasa, peppers and any garlic butter from the pan.",
+    ]
+  ),
+
+  meal(
+    "pesto-white-pizza-toast",
+    "Pesto Mozzarella Toast",
+    "Lunch",
+    "No thinking",
+    10,
+    [
+      ["Sourdough", 2, "slices"],
+      ["Pesto", 1, "tbsp"],
+      ["Fresh mozzarella", 60, "g"],
+      ["Cherry tomatoes", 0.5, "cup"],
+    ],
+    [
+      "Toast the sourdough lightly. Spread with pesto and top with sliced mozzarella and halved tomatoes.",
+      "Broil briefly on a baking tray until the cheese melts, watching closely.",
+    ]
+  ),
+
+  meal(
+    "chickpea-cucumber-naan",
+    "Crunchy Chickpea and Feta Naan",
+    "Lunch",
+    "No thinking",
+    10,
+    [
+      ["Naan", 1, "flatbread"],
+      ["Chickpeas", 0.5, "cup"],
+      ["Hummus", 3, "tbsp"],
+      ["Cucumbers", 0.5, "cup"],
+      ["Feta", 2, "tbsp"],
+    ],
+    [
+      "Warm the naan and spread it with hummus.",
+      "Drain and rinse the chickpeas. Lightly crush them and pile them onto the naan with sliced cucumber and crumbled feta.",
+    ]
+  ),
+
+  meal(
+    "garlic-butter-gnocchi-peas",
+    "Garlic Butter Gnocchi and Peas",
+    "Dinner",
+    "Stupid easy",
+    20,
+    [
+      ["Gnocchi", 150, "g"],
+      ["Frozen peas", 0.5, "cup"],
+      ["Garlic butter", 1, "tbsp"],
+      ["Feta", 2, "tbsp"],
+    ],
+    [
+      "Cook the gnocchi and peas according to their package directions, then drain.",
+      "Melt the garlic butter in a skillet. Toss the gnocchi and peas in the butter until hot and finish with crumbled feta.",
+    ]
+  ),
+
+  meal(
+    "smoked-salmon-cucumber-toast",
+    "Smoked Salmon Cucumber Toast",
+    "Lunch",
+    "No thinking",
+    10,
+    [
+      ["Sourdough", 2, "slices"],
+      ["Smoked salmon", 65, "g"],
+      ["Cream cheese", 2, "tbsp"],
+      ["Cucumbers", 0.33, "cup"],
+    ],
+    [
+      "Toast the sourdough and spread with cream cheese.",
+      "Layer on the smoked salmon and thinly sliced cucumber.",
+    ]
+  ),
+
+  meal(
+    "spicy-black-bean-potato",
+    "Spicy Black Bean Loaded Potato",
+    "Dinner",
+    "Stupid easy",
+    18,
+    [
+      ["Potatoes", 1, "large"],
+      ["Black beans", 0.5, "cup"],
+      ["Salsa", 2, "tbsp"],
+      ["Spicy mayo", 1, "tbsp"],
+      ["Shredded cheddar", 0.25, "cup"],
+    ],
+    [
+      "Scrub and pierce the potato. Microwave until tender, starting at 5 minutes and adding time as needed.",
+      "Drain and rinse the beans, then warm them with the salsa. Split the potato and pile on the beans, cheddar and a drizzle of spicy mayo.",
+    ]
+  ),
+];
+
+export const newCafeMealTemplates: MealTemplate[] = [
+  meal(
+    "malt-o-meal-banana-bowl",
+    "Banana Peanut Butter Malt-O-Meal",
+    "Breakfast",
+    "No thinking",
+    8,
+    [
+      ["Malt-O-Meal", 1, "serving"],
+      ["Bananas", 1, ""],
+      ["Peanut butter", 1, "tbsp"],
+    ],
+    [
+      "Cook one portion of Malt-O-Meal per person with water as directed on the package.",
+      "Slice the banana over the hot cereal and swirl in peanut butter.",
+    ]
+  ),
+
+  meal(
+    "crispy-cheddar-egg-toast",
+    "Crispy Cheddar Egg Toast",
+    "Breakfast",
+    "Stupid easy",
+    10,
+    [
+      ["Eggs", 1, ""],
+      ["Sourdough", 1, "slice"],
+      ["Shredded cheddar", 0.25, "cup"],
+      ["Garlic butter", 1, "tsp"],
+    ],
+    [
+      "Toast the sourdough. Melt garlic butter in a small nonstick skillet.",
+      "Scatter cheddar in the skillet and crack the egg over it. Cook until the egg is set and the cheese edges crisp.",
+      "Slide onto the toast and eat immediately.",
+    ]
+  ),
+
+  meal(
+    "apple-peanut-butter-oats",
+    "Apple Peanut Butter Oats",
+    "Breakfast",
+    "No thinking",
+    8,
+    [
+      ["Oats", 0.5, "cup"],
+      ["Soy milk", 0.75, "cup"],
+      ["Apples", 0.5, ""],
+      ["Peanut butter", 1, "tbsp"],
+    ],
+    [
+      "Simmer oats and soy milk in a small saucepan, stirring until tender. Add water if needed.",
+      "Dice the apple, then stir it through the hot oats with peanut butter.",
+    ]
+  ),
+
+  meal(
+    "garlic-butter-salmon-peas",
+    "Garlic Butter Salmon and Peas",
+    "Dinner",
+    "Stupid easy",
+    20,
+    [
+      ["Salmon portions", 150, "g"],
+      ["Garlic butter", 1, "tbsp"],
+      ["Frozen peas", 0.75, "cup"],
+    ],
+    [
+      "Thaw frozen salmon in the fridge and pat dry. Sear it in a skillet over medium heat using part of the garlic butter. Flip and cook to 145°F at the thickest part. Transfer to a plate.",
+      "Cook the peas according to the package. Toss with the rest of the garlic butter and serve beside the salmon.",
+    ]
+  ),
+
+  meal(
+    "chickpea-crunch-plate",
+    "Chickpea Hummus Crunch Plate",
+    "Lunch",
+    "No thinking",
+    8,
+    [
+      ["Chickpeas", 0.5, "cup"],
+      ["Hummus", 0.25, "cup"],
+      ["Cucumbers", 0.5, "cup"],
+      ["Pita chips", 1, "handful"],
+    ],
+    [
+      "Drain and rinse the chickpeas. Slice the cucumber.",
+      "Spoon hummus onto a plate and pile chickpeas alongside it. Scoop it up with cucumbers and pita chips.",
+    ]
+  ),
+
+  meal(
+    "black-bean-cheddar-melt",
+    "Black Bean and Salsa Melt",
+    "Lunch",
+    "Stupid easy",
+    12,
+    [
+      ["Black beans", 0.5, "cup"],
+      ["Sourdough", 2, "slices"],
+      ["Shredded cheddar", 0.33, "cup"],
+      ["Salsa", 2, "tbsp"],
+    ],
+    [
+      "Drain and rinse the beans. Mash with just enough salsa to bind and reserve the rest for dipping.",
+      "Sandwich the mixture with cheddar. Toast in a dry skillet over medium-low heat, flipping once, until both sides are crisp and the cheese is melted.",
+    ]
+  ),
+
+  meal(
+    "steak-pesto-rice-bowl",
+    "Pesto Steak and Rice Bowl",
+    "Dinner",
+    "A little effort",
+    25,
+    [
+      ["Steak portions", 150, "g"],
+      ["Rice", 0.33, "cup"],
+      ["Pesto", 1, "tbsp"],
+      ["Cherry tomatoes", 0.5, "cup"],
+    ],
+    [
+      "Cook rice as directed on its package. Halve the tomatoes.",
+      "Thaw the steak in the fridge if frozen. Sear to 145°F at the thickest part, rest for at least 3 minutes, then slice.",
+      "Toss the rice with pesto and tomatoes, then top with sliced steak.",
+    ]
+  ),
+
+  meal(
+    "smoky-kielbasa-black-beans",
+    "Kielbasa and Black Bean Skillet",
+    "Dinner",
+    "Stupid easy",
+    18,
+    [
+      ["Kielbasa", 120, "g"],
+      ["Black beans", 0.75, "cup"],
+      ["Bell peppers", 0.5, "cup"],
+      ["Salsa", 0.25, "cup"],
+    ],
+    [
+      "Slice the kielbasa and peppers. Brown them in a skillet and cook kielbasa as directed on the package.",
+      "Drain and rinse the beans. Stir into the skillet with the salsa and heat until bubbling.",
     ]
   ),
 ];

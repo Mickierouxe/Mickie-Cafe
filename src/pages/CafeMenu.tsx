@@ -1,4 +1,6 @@
 
+import MealActions from "../components/MealActions";
+import IngredientOut from "../components/IngredientOut";
 import { useState } from "react";
 
 import {
@@ -19,6 +21,7 @@ import {
 import { useNavigate } from "react-router-dom";
 import { useKitchen } from "../context/KitchenContext";
 import { useRecipes } from "../context/RecipeContext";
+import { foodStyles, type FoodStyle } from "../data/householdRecipes";
 import { getRecipeAvailability } from "../utils/recipeAvailability";
 
 import "../styles/cafe.css";
@@ -40,6 +43,7 @@ export default function CafeMenu() {
   } = useKitchen();
 
   const [category, setCategory] = useState("All");
+  const [foodStyle, setFoodStyle] = useState<FoodStyle | "">("");
   const [availability, setAvailability] = useState("all");
   const [effort, setEffort] = useState("all");
   const [favoritesOnly, setFavoritesOnly] = useState(false);
@@ -64,7 +68,8 @@ export default function CafeMenu() {
       const query = search.trim().toLowerCase();
 
       return (
-        (category === "All" || meal.category === category) &&
+        (category === "All" || (category === "Sides" ? meal.role === "side" : meal.role !== "side" && meal.category === category)) &&
+        (!foodStyle || meal.foodStyle === foodStyle) &&
         (!favoritesOnly || meal.favorite) &&
         (effort === "all" || meal.effort === effort) &&
         (
@@ -84,7 +89,7 @@ export default function CafeMenu() {
         )
       );
     })
-    .sort((a, b) => a.missing.length - b.missing.length);
+    .sort((a, b) => Number(!a.total) - Number(!b.total) || a.missing.length - b.missing.length);
 
   function toggleExpanded(id: string) {
     setExpanded((previous) =>
@@ -116,7 +121,7 @@ export default function CafeMenu() {
         {[
           { label: "Ready to make", count: readyCount },
           { label: "Almost ready", count: almostCount },
-          { label: "All meals", count: recipes.length },
+          { label: "All recipes", count: recipes.length },
         ].map((stat) => (
           <div className="cafe-stat" key={stat.label}>
             <strong>{stat.count}</strong>
@@ -126,11 +131,15 @@ export default function CafeMenu() {
       </div>
 
       <div className="cafe-tabs">
-        {["All", "Breakfast", "Lunch", "Dinner"].map((item) => (
+        {["All", "Breakfast", "Lunch", "Dinner", "Sides"].map((item) => (
           <button
             key={item}
             className={category === item ? "active" : ""}
-            onClick={() => setCategory(item)}
+            aria-pressed={category === item}
+            onClick={() => {
+              setCategory(item);
+              if (item === "Sides") setFoodStyle("");
+            }}
           >
             {item}
           </button>
@@ -154,6 +163,13 @@ export default function CafeMenu() {
             onChange={(event) => setSearch(event.target.value)}
           />
         </div>
+
+        {category !== "Sides" && (
+          <select value={foodStyle} aria-label="Food style" onChange={(event) => setFoodStyle(event.target.value as FoodStyle | "")}>
+            <option value="">All food styles</option>
+            {Object.entries(foodStyles).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          </select>
+        )}
 
         <select
           value={availability}
@@ -206,7 +222,7 @@ export default function CafeMenu() {
 
               <div className="kitchen-heading">
                 <span className="eyebrow">
-                  {meal.category} · {meal.section}
+                  {meal.role === "side" ? "Side dish" : meal.category + " · " + (meal.foodStyle ? foodStyles[meal.foodStyle] : meal.section)}
                 </span>
 
                 <div className="kitchen-row-actions">
@@ -274,7 +290,7 @@ export default function CafeMenu() {
               </div>
 
               <div className={`meal-status ${meal.ready ? "ready" : "missing"}`}>
-                {meal.ready ? (
+                {!meal.total ? "Ingredient list unavailable" : meal.ready ? (
                   <>
                     <CheckCircle2 size={16} />
                     Ready to make
@@ -311,6 +327,7 @@ export default function CafeMenu() {
                         </span>
 
                         {!item.available && <small>Missing</small>}
+                        <IngredientOut id={item.ingredientId} name={item.name} />
                       </div>
                     ))}
                   </div>
@@ -321,6 +338,8 @@ export default function CafeMenu() {
                       <p>{meal.instructions}</p>
                     </div>
                   )}
+
+                  <MealActions recipe={recipes.find((recipe) => recipe.id === meal.id) ?? meal} />
 
                   {meal.sourceUrl && (
                     <a

@@ -1,32 +1,15 @@
-# React + TypeScript + Vite
+# The Mickie Café
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+The café keeps inventory, grocery lists, recipes and inspiration in your browser.
 
-Currently, two official plugins are available:
+## Run locally
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+From this app directory, run npm install, then npm run dev. Run npm run lint and npm run build before a release. Use npm run preview to test the production build and browser installation on localhost.
 
-## React Compiler
+## Prepare a release
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+Serve the contents of dist at the root of an HTTPS origin. Configure the host to return index.html for app routes such as /menu/new and to revalidate HTML and service-worker.js. Open the café once while online to cache the app. After a release, close open app tabs and reopen the app to let the updated worker take over.
 
-## Expanding the Oxlint configuration
+Local data stays with the current browser profile and origin. Moving to a different port, hostname, or browser profile starts with its own local data.
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
-```
-
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+Recipe import reads JSON-LD from sites that allow browser access. For other sites, start a manual draft. For a Pinterest pin, open the original recipe website and use its URL.

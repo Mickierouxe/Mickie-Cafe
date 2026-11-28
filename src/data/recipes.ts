@@ -1,3 +1,5 @@
+import type { FoodStyle } from "./householdRecipes";
+import { newCafeMealTemplates } from "./extraMealTemplates";
 
 export type MealCategory = "Breakfast" | "Lunch" | "Dinner";
 
@@ -24,6 +26,12 @@ export interface Recipe {
   imageUrl?: string;
   sourceUrl?: string;
   quantities?: string[];
+  templateId?: string;
+  foodStyle?: FoodStyle;
+  role?: "side";
+  sideKind?: "vegetable" | "starch" | "bread";
+  sideIds?: string[];
+  minimalCookware?: boolean;
 }
 
 
@@ -177,3 +185,17 @@ export const recipes: Recipe[] = [
   recipe("Broccoli cheese potato", "Dinner", "Comfort Food",
     "Potatoes, Broccoli, Shredded cheddar"),
 ];
+
+export const newCafeRecipes: Recipe[] = newCafeMealTemplates.map((template) => ({
+  id: template.id,
+  templateId: template.id,
+  name: template.name,
+  category: template.category,
+  section: "Caf\u00e9 Specials",
+  effort: template.effort,
+  cookingTime: template.cookingTime,
+  servings: 1,
+  ingredients: template.slots.map(({ options }) => [options[0].name]),
+  quantities: template.slots.map(({ options: [food] }) => [food.amount, food.unit].filter((part) => part !== "").join(" ")),
+  instructions: template.instructions.map((step, index) => (index + 1) + ". " + step).join("\n\n"),
+}));

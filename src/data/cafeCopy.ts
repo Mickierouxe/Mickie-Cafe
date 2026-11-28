@@ -55,7 +55,7 @@ export const cafeCopy = {
   cookingGuide: {
     title: "How Not to Burn Shit",
     subtitle:
-      "Culinary survival skills for the occasionally domestic.",
+      "Spells for people who own exactly one good pan.",
   },
 
   inspiration: {
@@ -65,7 +65,7 @@ export const cafeCopy = {
   },
 
   editor: {
-    title: "Look at us being domestic",
+    title: "Look at us feeding the coven",
     subtitle:
       "A little deliciousness for the collection.",
     ingredients: "Shit you'll need",

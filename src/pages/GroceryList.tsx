@@ -1,4 +1,7 @@
 
+import { Link } from "react-router-dom";
+import IngredientOut from "../components/IngredientOut";
+import { combinedQuantities, plannedMealLabels } from "../utils/weeklyKitchen";
 import { useState } from "react";
 import {
   Plus,
@@ -64,7 +67,8 @@ export default function GroceryList() {
         </span>
 
         <h2>Grocery List</h2>
-        <p>Everything you need for a delicious week.</p>
+        <p>Provisions for two, plus whatever the spirits put in the cart.</p>
+        <Link to="/weekly?view=discover">Build Our Grocery List from meals</Link>
       </header>
 
       <section className="shopping-progress">
@@ -166,9 +170,16 @@ export default function GroceryList() {
                       onChange={() => toggleGroceryItem(item.id)}
                     />
 
-                    <span>{item.name}</span>
+                    <span>
+                      {item.name}
+                      {Boolean(item.plannedNeeds?.length) && <small className="grocery-plan-note">
+                        {combinedQuantities(item.plannedNeeds ?? []).join(" + ") || "Quantity not specified"}
+                        {" · For "}{plannedMealLabels(item.plannedNeeds ?? []).join(", ")}
+                      </small>}
+                    </span>
                   </label>
 
+                  <IngredientOut id={item.ingredientId} name={item.name} />
                   <button
                     className="grocery-remove"
                     aria-label={`Remove ${item.name}`}

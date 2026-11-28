@@ -1,3 +1,4 @@
+import { useRef, useState } from "react";
 
 import { NavLink, Outlet } from "react-router-dom";
 
@@ -8,9 +9,12 @@ import {
   ShoppingBasket,
   BookOpen,
   CalendarDays,
+  MoonStar,
   Zap,
   CookingPot,
   Sparkles,
+  Menu,
+  X,
 } from "lucide-react";
 
 const navigation = [
@@ -35,6 +39,11 @@ const navigation = [
     icon: BookOpen,
   },
   {
+    name: "The Weekly Restock",
+    path: "/weekly",
+    icon: MoonStar,
+  },
+  {
     name: "This Week's Obsessions",
     path: "/rotation",
     icon: CalendarDays,
@@ -56,26 +65,59 @@ const navigation = [
   },
 ];
 
+const mobileLinks = [
+  { path: "/", label: "Home", icon: House },
+  { path: "/inventory", label: "Stash", icon: Refrigerator },
+  { path: "/groceries", label: "Groceries", icon: ShoppingBasket },
+  { path: "/weekly", label: "Weekly", icon: MoonStar },
+];
+
 export default function Layout() {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
   return (
     <div className="app-layout">
-      <aside className="sidebar">
-        <div className="brand">
-          <Coffee size={32} strokeWidth={1.5} />
-
-          <h1>The Mickie Café</h1>
+      <aside className="sidebar" onKeyDown={(event) => {
+        if (event.key === "Escape" && menuOpen) {
+          setMenuOpen(false);
+          menuButton.current?.focus();
+        }
+      }}>
+        <div className="sidebar-brand-row">
+          <NavLink to="/" className="brand" onClick={() => setMenuOpen(false)}>
+            <Coffee size={32} strokeWidth={1.5} aria-hidden="true" />
+            <h1>The Mickie Café</h1>
+          </NavLink>
+          <button
+            type="button" className="mobile-menu-toggle" ref={menuButton}
+            aria-expanded={menuOpen} aria-controls="cafe-navigation"
+            onClick={() => setMenuOpen((previous) => !previous)}
+          >
+            {menuOpen ? <X size={18} aria-hidden="true" /> : <Menu size={18} aria-hidden="true" />}
+            {menuOpen ? "Close" : "Menu"}
+          </button>
         </div>
+        <nav className="mobile-quick-links" aria-label="Kitchen shortcuts">
+          {mobileLinks.map(({ path, label, icon: Icon }) => (
+            <NavLink key={path} to={path} end={path === "/"} onClick={() => setMenuOpen(false)}>
+              <Icon size={18} aria-hidden="true" />
+              {label}
+            </NavLink>
+          ))}
+        </nav>
 
         <div className="nav-label">
-          QUESTIONABLY DOMESTIC
+          THE KITCHEN COVEN
         </div>
 
-        <nav className="navigation">
+        <nav id="cafe-navigation" className="navigation" aria-label="Café navigation" data-open={menuOpen}>
           {navigation.map(({ name, path, icon: Icon }) => (
             <NavLink
               key={path}
               to={path}
               end={path === "/"}
+              onClick={() => setMenuOpen(false)}
+              data-mobile-shortcut={mobileLinks.some((link) => link.path === path) || undefined}
               className={({ isActive }) =>
                 `nav-link ${isActive ? "active" : ""}`
               }
@@ -92,7 +134,7 @@ export default function Layout() {
           <p>
             Good food.
             <br />
-            Questionable life choices.
+            A little kitchen magic.
           </p>
         </div>
       </aside>

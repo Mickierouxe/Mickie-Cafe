@@ -8,18 +8,29 @@ import {
 
 import type { ReactNode } from "react";
 import type { Ingredient, GroceryItem } from "../types";
-import { initialIngredients } from "../data/ingredients";
+import { convenienceIngredients, initialIngredients } from "../data/ingredients";
+
+import { matchingIngredients } from "../utils/recipeAvailability";
+
+import { applyPurchase, changeStock, mergeGroceries, restoreStock, type GroceryAddition } from "../utils/weeklyKitchen";
 
 interface KitchenContextType {
   ingredients: Ingredient[];
+  rotationSelection: string[];
+  toggleRotationSelection: (id: string) => void;
+  clearRotationSelection: () => void;
   toggleIngredient: (id: string) => void;
+  setIngredientStock: (id: string, inStock: boolean) => void;
+  recordDepletion: (ids: string[], completionId: string) => void;
+  undoDepletion: (completionId: string) => void;
+  updateGroceries: (additions: GroceryAddition[], replaceMeals?: string[], removeDepletion?: string) => void;
   addIngredient: (ingredient: Omit<Ingredient, "id">) => void;
   updateIngredient: (
     id: string,
     updates: Partial<Omit<Ingredient, "id">>
   ) => void;
   deleteIngredient: (id: string) => void;
-groceryItems: GroceryItem[];
+  groceryItems: GroceryItem[];
 addGroceryItem: (name: string, ingredientId?: string) => void;
 addMissingStaples: () => void;
 toggleGroceryItem: (id: string) => void;
@@ -34,6 +45,9 @@ const KitchenContext = createContext<KitchenContextType | undefined>(
 );
 
 const STORAGE_KEY = "mickie-cafe-inventory";
+const CONVENIENCE_CATALOG_KEY = "mickie-cafe-inventory-convenience-v1";
+const GROCERY_STORAGE_KEY = "mickie-cafe-groceries";
+const ROTATION_STORAGE_KEY = "mickie-cafe-rotation";
 
 export function KitchenProvider({
   children,
@@ -46,16 +60,56 @@ export function KitchenProvider({
 
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) return parsed;
+        if (Array.isArray(parsed)) {
+          if (localStorage.getItem(CONVENIENCE_CATALOG_KEY)) return parsed;
+          const additions = convenienceIngredients.filter((item) => !matchingIngredients([item.name], parsed).length);
+          return [...parsed, ...additions];
+        }
       }
     } catch (error) {
       console.error("Unable to load inventory:", error);
     }
 
-    return initialIngredients;
+    return [...initialIngredients, ...convenienceIngredients];
   });
 
-  const [groceryItems, setGroceryItems] = useState<GroceryItem[]>([]);
+  const [rotationSelection, setRotationSelection] = useState<string[]>(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(ROTATION_STORAGE_KEY) ?? "[]");
+      if (Array.isArray(saved)) return saved.filter((id) => typeof id === "string");
+    } catch {
+      // Rotation remains usable without browser storage.
+    }
+    return [];
+  });
+
+  useEffect(() => {
+    try { localStorage.setItem(ROTATION_STORAGE_KEY, JSON.stringify(rotationSelection)); } catch {
+      // The current choices stay available for this session.
+    }
+  }, [rotationSelection]);
+
+  function toggleRotationSelection(id: string) {
+    setRotationSelection((previous) => previous.includes(id) ? previous.filter((value) => value !== id) : [...previous, id]);
+  }
+
+  const [groceryItems, setGroceryItems] = useState<GroceryItem[]>(() => {
+    try {
+      const stored = JSON.parse(localStorage.getItem(GROCERY_STORAGE_KEY) ?? "[]");
+      if (Array.isArray(stored)) return stored;
+    } catch {
+      // Start with an empty list if storage is unavailable.
+    }
+    return [];
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(GROCERY_STORAGE_KEY, JSON.stringify(groceryItems));
+    } catch (error) {
+      console.error("Unable to save the grocery list:", error);
+    }
+  }, [groceryItems]);
 
   useEffect(() => {
     try {
@@ -63,6 +117,7 @@ export function KitchenProvider({
         STORAGE_KEY,
         JSON.stringify(ingredients)
       );
+      localStorage.setItem(CONVENIENCE_CATALOG_KEY, "1");
     } catch (error) {
       console.error("Unable to save inventory:", error);
     }
@@ -72,10 +127,26 @@ export function KitchenProvider({
     setIngredients((previous) =>
       previous.map((ingredient) =>
         ingredient.id === id
-          ? { ...ingredient, inStock: !ingredient.inStock }
+          ? { ...ingredient, inStock: !ingredient.inStock, stockChangeId: undefined }
           : ingredient
       )
     );
+  }
+
+  function setIngredientStock(id: string, inStock: boolean) {
+    setIngredients((previous) => changeStock(previous, [id], inStock));
+  }
+
+  function recordDepletion(ids: string[], completionId: string) {
+    setIngredients((previous) => changeStock(previous, ids, false, completionId));
+  }
+
+  function undoDepletion(completionId: string) {
+    setIngredients((previous) => restoreStock(previous, completionId));
+  }
+
+  function updateGroceries(additions: GroceryAddition[], replaceMeals: string[] = [], removeDepletion?: string) {
+    setGroceryItems((previous) => mergeGroceries(previous, additions, replaceMeals, removeDepletion));
   }
 
   function addIngredient(
@@ -97,7 +168,7 @@ export function KitchenProvider({
     setIngredients((previous) =>
       previous.map((ingredient) =>
         ingredient.id === id
-          ? { ...ingredient, ...updates }
+          ? { ...ingredient, ...updates, stockChangeId: updates.inStock !== undefined && updates.inStock !== ingredient.inStock ? undefined : ingredient.stockChangeId }
           : ingredient
       )
     );
@@ -110,40 +181,15 @@ export function KitchenProvider({
   }
 
   function addGroceryItem(name: string, ingredientId?: string) {
-    setGroceryItems((previous) => [
-      ...previous,
-      {
-        id: crypto.randomUUID(),
-        name,
-        checked: false,
-        ingredientId,
-      },
-    ]);
+    const cleanedName = name.trim();
+    if (!cleanedName) return;
+    const linkedId = ingredientId ?? matchingIngredients([cleanedName], ingredients)[0]?.id;
+    updateGroceries([{ name: cleanedName, ingredientId: linkedId }]);
   }
 
   function addMissingStaples() {
-    setGroceryItems((previous) => {
-      const missingStaples = ingredients.filter(
-        (ingredient) => ingredient.inStock === false
-      );
-
-      const existingIds = new Set(
-        previous
-          .map((item) => item.ingredientId)
-          .filter((id): id is string => id !== undefined)
-      );
-
-      const additions = missingStaples
-        .filter((ingredient) => !existingIds.has(ingredient.id))
-        .map((ingredient) => ({
-          id: crypto.randomUUID(),
-          name: ingredient.name,
-          checked: false,
-          ingredientId: ingredient.id,
-        }));
-
-      return [...previous, ...additions];
-    });
+    updateGroceries(ingredients.filter((ingredient) => ingredient.group === "staples" && !ingredient.inStock)
+      .map(({ name, id }) => ({ name, ingredientId: id })));
   }
 
   function toggleGroceryItem(id: string) {
@@ -161,24 +207,8 @@ export function KitchenProvider({
   }
 
   function finishShopping() {
-    const purchasedIngredientIds = new Set(
-      groceryItems
-        .filter((item) => item.checked)
-        .map((item) => item.ingredientId)
-        .filter((id): id is string => id !== undefined)
-    );
-
-    setIngredients((previous) =>
-      previous.map((ingredient) => {
-        return purchasedIngredientIds.has(ingredient.id)
-          ? { ...ingredient, inStock: true }
-          : ingredient;
-      })
-    );
-
-    setGroceryItems((previous) =>
-      previous.filter((item) => !item.checked)
-    );
+    setIngredients((previous) => applyPurchase(previous, groceryItems));
+    setGroceryItems((previous) => previous.filter((item) => !item.checked));
   }
 
   function clearGroceryList() {
@@ -189,7 +219,14 @@ export function KitchenProvider({
     <KitchenContext.Provider
       value={{
         ingredients,
+        rotationSelection,
+        toggleRotationSelection,
+        clearRotationSelection: () => setRotationSelection([]),
         toggleIngredient,
+        setIngredientStock,
+        recordDepletion,
+        undoDepletion,
+        updateGroceries,
         addIngredient,
         updateIngredient,
         deleteIngredient,

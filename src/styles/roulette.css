@@ -1,0 +1,267 @@
+.roulette-form {
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  background: var(--ivory);
+  color: var(--text);
+  box-shadow: 0 12px 30px #4139230a;
+  overflow: hidden;
+}
+
+.roulette-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: clamp(1.2rem, 4vw, 2rem);
+  background: linear-gradient(115deg, var(--sage), #edf0e4);
+  border-bottom: 1px solid var(--border);
+  color: var(--olive);
+}
+
+.roulette-header h2 {
+  margin-block: 0.35rem 0;
+  font-size: clamp(1.65rem, 4vw, 2.5rem);
+  line-height: 1.15;
+}
+
+.roulette-header p {
+  margin: 0.45rem 0 0;
+  font-size: 0.9rem;
+}
+
+.roulette-emblem {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 16px;
+  background: var(--ivory);
+  border: 1px solid #52634830;
+}
+
+.roulette-body {
+  display: grid;
+  gap: 1.15rem;
+  padding: clamp(1rem, 4vw, 2rem);
+}
+
+.roulette-fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+.roulette-fieldset legend,
+.roulette-vibes legend,
+.roulette-servings {
+  padding: 0;
+  color: var(--olive);
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+.roulette-fieldset legend {
+  margin-bottom: 0.55rem;
+}
+
+.roulette-meal-types,
+.roulette-stock-options {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.roulette-meal-types {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.roulette-meal-types button,
+.roulette-stock-options label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 44px;
+  min-width: 0;
+  padding: 0.55rem 0.45rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--cream);
+  color: var(--olive);
+  font-size: 0.85rem;
+  text-align: center;
+  cursor: pointer;
+}
+
+.roulette-meal-types button[aria-pressed="true"] {
+  background: var(--olive);
+  border-color: var(--olive);
+  color: var(--ivory);
+}
+
+.roulette-basics {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(5rem, 6.5rem);
+  align-items: end;
+  gap: 0.8rem;
+}
+
+.roulette-stock-options {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.roulette-stock-options input {
+  margin: 0;
+  accent-color: var(--olive);
+  flex: 0 0 auto;
+}
+
+.roulette-stock-options label:has(:checked) {
+  border-color: var(--olive);
+  background: var(--sage);
+  font-weight: 700;
+}
+
+.roulette-servings input {
+  min-height: 44px;
+}
+
+.roulette-filters {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--cream);
+  padding: 0 0.85rem;
+}
+
+.roulette-filters summary {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  color: var(--olive);
+  font-weight: 700;
+  font-size: 0.86rem;
+  cursor: pointer;
+  list-style: none;
+}
+
+.roulette-filters summary::-webkit-details-marker {
+  display: none;
+}
+
+.roulette-filters summary span {
+  margin-left: auto;
+  font-weight: 500;
+}
+
+.roulette-filters summary::after {
+  content: "";
+  width: 0.45rem;
+  height: 0.45rem;
+  margin-inline-start: auto;
+  margin-inline-end: 0.25rem;
+  transform: rotate(45deg);
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+}
+
+.roulette-filters summary:has(span)::after {
+  margin-inline-start: 0.35rem;
+}
+
+.roulette-filters[open] summary::after {
+  transform: rotate(225deg);
+}
+
+.roulette-filters .kitchen-form-grid {
+  gap: 0.8rem;
+  padding-bottom: 0.8rem;
+}
+
+.roulette-filters .kitchen-field :is(input, select) {
+  background-color: var(--ivory);
+}
+
+.roulette-footer,
+.roulette-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.7rem 1rem;
+}
+
+.roulette-footer {
+  justify-content: space-between;
+}
+
+.roulette-form .roulette-count {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.roulette-roll {
+  justify-content: center;
+  min-height: 48px;
+}
+
+.roulette-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 36px;
+  color: var(--olive);
+  font-size: 0.83rem;
+  text-decoration: underline;
+  text-underline-offset: 0.22em;
+}
+
+.roulette-error {
+  margin: 0;
+  padding: 0.75rem;
+  border: 1px solid #d5b5a5;
+  border-radius: 10px;
+  background: #f5e5dc;
+  color: #814733;
+  font-size: 0.87rem;
+}
+
+@media (max-width: 540px) {
+  .roulette-meal-types {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .roulette-emblem {
+    display: none;
+  }
+
+  .roulette-basics {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .roulette-servings {
+    max-width: 7rem;
+  }
+
+  .roulette-footer {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .roulette-roll {
+    width: 100%;
+  }
+}
+
+.app-layout .roulette-result {
+  border-radius: 22px;
+  padding: clamp(1rem, 4vw, 2rem);
+  box-shadow: 0 12px 30px #4139230a;
+}
+
+.app-layout .roulette-result > :is(h2, h3) {
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: clamp(1.5rem, 4vw, 2rem);
+  line-height: 1.2;
+}

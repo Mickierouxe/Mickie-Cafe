@@ -1,5 +1,6 @@
 
-import { useState, useEffect } from "react";
+import { Link } from "react-router-dom";
+import IngredientOut from "../components/IngredientOut";
 import { ShoppingBasket, Check, RotateCcw } from "lucide-react";
 import { useKitchen } from "../context/KitchenContext";
 import "../styles/cafe.css";
@@ -18,26 +19,10 @@ export default function WeeklyRotation() {
     ingredients,
     addGroceryItem,
     groceryItems,
+    rotationSelection: selected,
+    toggleRotationSelection,
+    clearRotationSelection,
   } = useKitchen();
-
-  const [selected, setSelected] = useState<string[]>(() => {
-    try {
-      const saved = JSON.parse(
-        localStorage.getItem("mickie-cafe-rotation") ?? "[]"
-      );
-
-      return Array.isArray(saved) ? saved : [];
-    } catch {
-      return [];
-    }
-  });
-
-  useEffect(() => {
-    localStorage.setItem(
-      "mickie-cafe-rotation",
-      JSON.stringify(selected)
-    );
-  }, [selected]);
 
   const rotation = ingredients.filter(
     (item) => item.group === "rotation"
@@ -64,20 +49,13 @@ export default function WeeklyRotation() {
       )
   );
 
-  function toggleSelection(id: string) {
-    setSelected((previous) =>
-      previous.includes(id)
-        ? previous.filter((value) => value !== id)
-        : [...previous, id]
-    );
-  }
-
   return (
     <div className="cafe-page">
       <header className="cafe-header">
         <span className="eyebrow">A FRESH LITTLE START</span>
         <h2>Weekly Rotation</h2>
-        <p>Pick what sounds good this week.</p>
+        <p>Pick the groceries you want in rotation, then decide what to cook with them.</p>
+        <Link to="/weekly?view=menu">Open this week’s menu</Link>
       </header>
 
       <div className="cafe-stats">
@@ -117,13 +95,13 @@ export default function WeeklyRotation() {
                 const isSelected = selected.includes(item.id);
 
                 return (
+                  <div className="weekly-rotation-row" key={item.id}>
                   <button
                     className={`rotation-option ${
                       isSelected ? "selected" : ""
                     }`}
-                    key={item.id}
                     aria-pressed={isSelected}
-                    onClick={() => toggleSelection(item.id)}
+                    onClick={() => toggleRotationSelection(item.id)}
                   >
                     <span className="rotation-check">
                       {isSelected && <Check size={14} />}
@@ -135,6 +113,8 @@ export default function WeeklyRotation() {
                       <small>In stock</small>
                     )}
                   </button>
+                  <IngredientOut id={item.id} name={item.name} />
+                  </div>
                 );
               })}
             </section>
@@ -147,7 +127,7 @@ export default function WeeklyRotation() {
           className="cafe-secondary-button"
           onClick={() => {
             if (window.confirm("Start a fresh weekly rotation?")) {
-              setSelected([]);
+              clearRotationSelection();
             }
           }}
         >

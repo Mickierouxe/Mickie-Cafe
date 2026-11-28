@@ -1,4 +1,6 @@
 
+import IngredientOut from "../components/IngredientOut";
+import { matchingIngredients } from "../utils/recipeAvailability";
 import { useState } from "react";
 
 import {
@@ -26,6 +28,9 @@ import type {
   EffortLevel,
   Recipe,
 } from "../data/recipes";
+
+import { foodStyles, type FoodStyle } from "../data/householdRecipes";
+import { inferMealType, recipeLinkKey } from "../utils/recipeImport";
 
 import "../styles/cafe.css";
 import "../styles/kitchen-upgrades.css";
@@ -56,7 +61,8 @@ export default function RecipeEditor() {
     | undefined;
 
   // Use whichever recipe we're working with
-  const draft = existing ?? generated;
+  const imported = location.state?.importedRecipe as Omit<Recipe, "id"> | undefined;
+  const draft = existing ?? generated ?? imported;
 
   // FORM STATE
 
@@ -65,12 +71,15 @@ export default function RecipeEditor() {
   );
 
   const [category, setCategory] = useState<MealCategory>(
-    draft?.category ?? "Dinner"
+    draft?.category ?? inferMealType(searchParams.get("title") ?? "", searchParams.get("source") ?? "") ?? "Dinner"
   );
 
   const [section, setSection] = useState(
     draft?.section ?? "Homemade Favorites"
   );
+
+  const [foodStyle, setFoodStyle] = useState<FoodStyle | "">(draft?.foodStyle ?? "");
+  const [isSide, setIsSide] = useState(draft?.role === "side");
 
   const [description, setDescription] = useState(
     draft?.description ?? ""
@@ -84,12 +93,12 @@ export default function RecipeEditor() {
     draft?.effort ?? "Stupid easy"
   );
 
-  const [cookingTime, setCookingTime] = useState(
-    draft?.cookingTime ?? 15
+  const [cookingTime, setCookingTime] = useState<number | "">(
+    draft ? draft.cookingTime ?? "" : 15
   );
 
-  const [servings, setServings] = useState(
-    draft?.servings ?? 2
+  const [servings, setServings] = useState<number | "">(
+    draft ? draft.servings ?? "" : 2
   );
 
   const [favorite, setFavorite] = useState(
@@ -198,8 +207,7 @@ export default function RecipeEditor() {
     }
 
     if (
-      !Number.isInteger(servings) ||
-      servings < 1
+      servings !== "" && (!Number.isInteger(servings) || servings < 1)
     ) {
       setError(
         "At least one hungry creature needs to be fed."
@@ -208,8 +216,7 @@ export default function RecipeEditor() {
     }
 
     if (
-      !Number.isFinite(cookingTime) ||
-      cookingTime < 0
+      cookingTime !== "" && (!Number.isFinite(cookingTime) || cookingTime < 0)
     ) {
       setError("We cannot cook in negative time.");
       return;
@@ -226,11 +233,14 @@ export default function RecipeEditor() {
       description,
       instructions,
       effort,
-      cookingTime,
-      servings,
+      cookingTime: cookingTime === "" ? undefined : cookingTime,
+      servings: servings === "" ? undefined : servings,
       favorite,
       imageUrl,
       sourceUrl,
+      templateId: draft?.templateId,
+      foodStyle: foodStyle || undefined,
+      role: isSide ? "side" : undefined,
 
       ingredients: selected.map(
         (item) => item.options
@@ -241,8 +251,12 @@ export default function RecipeEditor() {
       ),
     };
 
+    const source = recipeLinkKey(sourceUrl);
+    const linkIdea = source && recipes.find((recipe) => recipe.ingredients.length === 0 && recipeLinkKey(recipe.sourceUrl ?? "") === source);
     if (existing) {
       updateRecipe(existing.id, values);
+    } else if (linkIdea) {
+      updateRecipe(linkIdea.id, values);
     } else {
       addRecipe(values);
     }
@@ -286,7 +300,7 @@ export default function RecipeEditor() {
 
       <header className="cafe-header">
         <span className="eyebrow">
-          LOOK AT US BEING DOMESTIC
+          FROM THE RECIPE GRIMOIRE
         </span>
 
         <h2>
@@ -294,7 +308,7 @@ export default function RecipeEditor() {
             ? "A little recipe surgery"
             : generated
               ? "Okay, chef. We cooked."
-              : "Fine, we'll do it ourselves."}
+              : imported ? "Dinner inspiration, imported" : "Fine, we'll do it ourselves."}
         </h2>
 
         <p>
@@ -302,7 +316,7 @@ export default function RecipeEditor() {
             ? "The thinking is done. Tweak it if you want, then save that bad boy."
             : existing
               ? "Even culinary masterpieces need a little maintenance."
-              : "Apparently we're feeling particularly domestic today."}
+              : imported ? "Check the ingredients and instructions, then save it to the menu." : "Write down the spell before you forget what went in it."}
         </p>
       </header>
 
@@ -405,6 +419,19 @@ export default function RecipeEditor() {
             </label>
 
             <label className="kitchen-field">
+              Food style
+              <select value={foodStyle} onChange={(event) => setFoodStyle(event.target.value as FoodStyle | "")}>
+                <option value="">No food style</option>
+                {Object.entries(foodStyles).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+              </select>
+            </label>
+
+            <label className="quick-food-check">
+              <input type="checkbox" checked={isSide} onChange={(event) => setIsSide(event.target.checked)} />
+              This is a side dish
+            </label>
+
+            <label className="kitchen-field">
               How much emotional labor?
 
               <select
@@ -424,7 +451,7 @@ export default function RecipeEditor() {
                 </option>
 
                 <option value="A little effort">
-                  I can be a little domestic
+                  A little kitchen magic
                 </option>
 
                 <option value="Cooking for fun">
@@ -439,12 +466,9 @@ export default function RecipeEditor() {
               <input
                 type="number"
                 min={0}
-                required
                 value={cookingTime}
                 onChange={(event) =>
-                  setCookingTime(
-                    Number(event.target.value)
-                  )
+                  setCookingTime(event.target.value === "" ? "" : event.target.valueAsNumber)
                 }
               />
             </label>
@@ -455,12 +479,9 @@ export default function RecipeEditor() {
               <input
                 type="number"
                 min={1}
-                required
                 value={servings}
                 onChange={(event) =>
-                  setServings(
-                    Number(event.target.value)
-                  )
+                  setServings(event.target.value === "" ? "" : event.target.valueAsNumber)
                 }
               />
             </label>
@@ -584,15 +605,7 @@ export default function RecipeEditor() {
           )}
 
           {selected.map((item, index) => {
-            const available = ingredients.some(
-              (ingredient) =>
-                ingredient.inStock &&
-                item.options.some(
-                  (option) =>
-                    option.toLowerCase() ===
-                    ingredient.name.toLowerCase()
-                )
-            );
+            const available = matchingIngredients(item.options, ingredients).find((ingredient) => ingredient.inStock);
 
             return (
               <div
@@ -615,6 +628,7 @@ export default function RecipeEditor() {
                       ? "We have the goods"
                       : "Missing. Rude."}
                   </small>
+                  <IngredientOut id={available?.id} name={available?.name ?? item.options[0]} />
                 </div>
 
                 <input

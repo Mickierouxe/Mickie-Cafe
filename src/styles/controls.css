@@ -1,0 +1,50 @@
+/* Style the closed control while retaining native pickers and keyboard behavior. */
+.app-layout select:not([multiple]):not([size]) {
+  appearance: none;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 0.55rem 2.2rem 0.55rem 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  color: var(--text);
+  background-color: var(--ivory);
+  background-image:
+    linear-gradient(45deg, transparent 49%, var(--olive) 50%),
+    linear-gradient(135deg, var(--olive) 50%, transparent 51%),
+    linear-gradient(var(--border), var(--border));
+  background-position: calc(100% - 17px) center, calc(100% - 12px) center, calc(100% - 31px) center;
+  background-size: 5px 5px, 5px 5px, 1px 18px;
+  background-repeat: no-repeat;
+  box-shadow: 0 1px 2px #3d392f08;
+  cursor: pointer;
+}
+
+.app-layout select:not([multiple]):not([size]):is(:hover, :focus-visible) {
+  border-color: var(--olive);
+}
+
+.app-layout select:not([multiple]):not([size]):disabled {
+  opacity: 0.62;
+  cursor: not-allowed;
+}
+
+.app-layout :is(a, button, input, select, summary, textarea):focus-visible {
+  outline: 2px solid var(--olive);
+  outline-offset: 2px;
+}
+
+@media (max-width: 760px) {
+  .app-layout select:not([multiple]):not([size]),
+  .app-layout .kitchen-field :is(input, textarea),
+  .app-layout :is(.cafe-search, .grocery-add-form) input {
+    font-size: 16px;
+  }
+}
+
+@media (forced-colors: active) {
+  .app-layout select:not([multiple]):not([size]) {
+    appearance: auto;
+    background-image: none;
+    padding-inline-end: 0.8rem;
+  }
+}

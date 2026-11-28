@@ -5,106 +5,29 @@
 }
 
 .generator-options {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
-  margin-bottom: 26px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
 }
 
 .generator-option {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  text-align: left;
-  gap: 16px;
-  padding: 22px;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 15px;
   border: 1px solid var(--border);
   border-radius: 12px;
   background: var(--ivory);
-  color: var(--text);
-  cursor: pointer;
-  transition: all 0.2s ease;
+  color: var(--olive);
 }
 
-.generator-option:hover {
-  transform: translateY(-2px);
-  border-color: var(--olive);
-}
-
-.generator-option.selected {
+.generator-option[aria-pressed="true"] {
   background: var(--sage);
   border-color: var(--olive);
-}
-
-.generator-option-icon {
-  flex-shrink: 0;
-  width: 48px;
-  height: 48px;
-  display: grid;
-  place-items: center;
-  border-radius: 12px;
-  background: var(--cream);
-  color: var(--olive);
-}
-
-.generator-option strong {
-  display: block;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--olive);
-}
-
-.generator-option p {
-  font-size: 12px;
-  color: var(--muted);
-  line-height: 1.6;
-  margin: 6px 0 0;
-}
-
-.generator-form {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  padding: 30px;
-}
-
-.generator-form .quick-food-banner {
-  margin: 0;
-}
-
-.generator-stock-option {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 18px;
-  background: var(--cream);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  cursor: pointer;
-}
-
-.generator-stock-option input {
-  width: 19px;
-  height: 19px;
-  flex-shrink: 0;
-  accent-color: var(--olive);
-}
-
-.generator-stock-option strong {
-  color: var(--olive);
-  font-size: 13px;
-}
-
-.generator-stock-option p {
-  color: var(--muted);
-  font-size: 12px;
-  margin: 5px 0 0;
-}
-
-.generator-submit {
-  width: 100%;
-  justify-content: center;
-  min-height: 50px;
-  padding: 16px;
+  font-weight: 700;
 }
 
 .generated-meal {
@@ -200,14 +123,15 @@
 
 @media (max-width: 650px) {
   .generator-options {
-    grid-template-columns: 1fr;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .generator-option {
-    padding: 16px;
+    padding-inline: 0.4rem;
+    font-size: 0.82rem;
   }
 
-  .generator-form,
   .generated-meal {
     padding: 20px;
   }

@@ -345,3 +345,140 @@ a.cafe-secondary-button {
     width: 100%;
   }
 }
+
+
+.meal-swap {
+  flex-basis: 100%;
+  font-size: 0.875rem;
+  min-width: 0;
+}
+
+.meal-swap summary {
+  cursor: pointer;
+  width: fit-content;
+  padding: 0.35rem 0;
+}
+
+.meal-swap select {
+  max-width: 100%;
+  margin-top: 0.25rem;
+}
+
+.generated-ingredient,
+.home-generated-ingredient {
+  flex-wrap: wrap;
+}
+
+.roulette-count {
+  margin: 0.75rem 0;
+}
+
+.recipe-link-results {
+  padding-left: 1.2rem;
+  overflow-wrap: anywhere;
+}
+
+.recipe-link-results li + li {
+  margin-top: 0.85rem;
+}
+
+.meal-side-list {
+  margin: 1.25rem 0;
+}
+
+.meal-side {
+  border-top: 1px solid var(--border);
+  padding: 0.65rem 0;
+}
+
+.meal-side summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.meal-side small {
+  font-weight: normal;
+}
+
+.meal-side ul {
+  padding-left: 1.25rem;
+}
+
+.weekly-page {
+  display: grid;
+  gap: 1.15rem;
+}
+
+.weekly-panel {
+  display: grid;
+  gap: 0.85rem;
+  min-width: 0;
+}
+
+.weekly-panel :is(h3, h4, p), .weekly-list { margin: 0; }
+
+.weekly-actions, .weekly-filters, .weekly-rotation-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.weekly-filters > label { flex: 1 1 13rem; }
+.weekly-rotation-row .rotation-option { flex: 1 1 10rem; }
+.weekly-servings { width: 6rem; }
+
+.weekly-list {
+  padding: 0;
+  list-style: none;
+}
+
+.weekly-choice {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.65rem 0;
+  border-bottom: 1px solid var(--border);
+  overflow-wrap: anywhere;
+}
+
+.weekly-choice small, .grocery-plan-note {
+  display: block;
+  line-height: 1.45;
+}
+
+.ingredient-out {
+  border: 0;
+  background: transparent;
+  color: var(--olive);
+  text-decoration: underline;
+  cursor: pointer;
+  padding: 0.4rem 0.3rem;
+  font-size: 0.82rem;
+  white-space: nowrap;
+}
+
+.weekly-selection, .weekly-form {
+  display: grid;
+  justify-items: start;
+  gap: 0.85rem;
+  margin-top: 0.6rem;
+  padding: 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+}
+
+.weekly-form .kitchen-field, .weekly-fieldset { width: 100%; }
+.weekly-fieldset, .weekly-checks {
+  display: grid;
+  gap: 0.55rem;
+  min-width: 0;
+}
+.weekly-fieldset { border: 1px solid var(--border); border-radius: 0.65rem; }
+.weekly-details summary { cursor: pointer; padding: 0.4rem 0; font-weight: 600; }
+.weekly-pantry { max-height: 25rem; overflow-y: auto; }
+.weekly-instructions { white-space: pre-wrap; margin-top: 0.6rem; }
+.cook-actions { margin-block: 1rem; }
+.weekly-page progress { width: 100%; accent-color: var(--olive); }

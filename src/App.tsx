@@ -7,6 +7,7 @@ import Home from "./pages/Home";
 import Inventory from "./pages/Inventory";
 import GroceryList from "./pages/GroceryList";
 import CafeMenu from "./pages/CafeMenu";
+import WeeklyKitchen from "./pages/WeeklyKitchen";
 import WeeklyRotation from "./pages/WeeklyRotation";
 import QuickFoods from "./pages/QuickFoods";
 import CookingGuide from "./pages/CookingGuide";
@@ -16,6 +17,7 @@ import Inspiration from "./pages/Inspiration";
 
 
 import "./styles/global.css";
+import "./styles/controls.css";
 
 export default function App() {
   return (
@@ -26,6 +28,7 @@ export default function App() {
 
           <Route path="/inventory" element={<Inventory />} />
           <Route path="/groceries" element={<GroceryList />} />
+          <Route path="/weekly" element={<WeeklyKitchen />} />
 
           <Route path="/menu" element={<CafeMenu />} />
 

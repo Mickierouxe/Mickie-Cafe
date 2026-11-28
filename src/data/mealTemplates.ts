@@ -149,7 +149,6 @@ export const mealTemplates: MealTemplate[] = [
         options: [
           food("Alfredo sauce", 0.5, "cup"),
           food("Vodka sauce", 0.5, "cup"),
-          pesto,
         ],
       },
       {
@@ -555,6 +554,44 @@ export const mealTemplates: MealTemplate[] = [
       "{preparation}",
       "Split open the potato and fill it with the prepared ingredients.",
       "Add cheese and sauce. Admire your extremely low-effort masterpiece.",
+    ],
+  },
+  {
+    id: "garlic-chickpea-skillet",
+    name: "Garlic Butter Chickpea Skillet",
+    category: "Dinner",
+    effort: "Stupid easy",
+    cookingTime: 15,
+    slots: [
+      { label: "Beans", options: [food("Chickpeas", 0.75, "cup")] },
+      { label: "Vegetables", options: [spinach, broccoli, mushrooms] },
+      { label: "Flavor", options: [food("Garlic butter", 1, "tbsp")] },
+      { label: "Topping", optional: true, options: [feta, food("Crispy onions", 2, "tbsp")] },
+    ],
+    instructions: [
+      "Drain and rinse the chickpeas. Pat them dry.",
+      "Melt the garlic butter in a skillet over medium heat. Fry the chickpeas for 4 to 6 minutes, stirring occasionally.",
+      "Push the chickpeas aside in the same skillet. Cook the chopped vegetables until tender, then toss everything together.",
+      "Finish with the topping, if using.",
+    ],
+  },
+  {
+    id: "crunchy-cafe-wrap",
+    name: "Crunchy Café Wrap",
+    category: "Lunch",
+    effort: "No thinking",
+    cookingTime: 10,
+    slots: [
+      { label: "Wrap", options: [food("Tortillas", 1, "large tortilla")] },
+      { label: "Spread", options: [food("Hummus", 2, "tbsp"), food("Whipped feta", 2, "tbsp")] },
+      { label: "Crunch", options: [food("Cucumbers", 0.33, "cup"), food("Bell peppers", 0.33, "cup")] },
+      { label: "Filling", options: [food("Chickpeas", 0.33, "cup"), food("Deli ham", 60, "g")] },
+      { label: "Greens", optional: true, options: [food("Spinach", 0.5, "cup"), food("Arugula", 0.5, "cup")] },
+    ],
+    instructions: [
+      "Spread the hummus or whipped feta across the tortilla.",
+      "Slice the vegetables thinly. Drain the chickpeas if using them.",
+      "Layer the filling, vegetables and optional greens in the center. Fold the sides in and roll tightly.",
     ],
   },
 ];
